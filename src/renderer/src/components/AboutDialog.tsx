@@ -22,7 +22,7 @@ export function AboutDialog(): React.JSX.Element {
           <dt className="text-ink-2">{t('内核')}</dt>
           <dd className="text-ink">{info ? `Electron ${info.electron} · Chromium ${info.chrome}` : '—'}</dd>
         </dl>
-        <p className="mt-4 text-xs leading-5 text-ink-2">{t('书籍处理完全在本机完成，无需联网。原书文件保持不变。')}</p>
+        <p className="mt-4 text-xs leading-5 text-ink-2">{t('本地编辑与导出，原书保持不变。仅 AI 助手需要联网。')}</p>
       </DialogContent>
     </Dialog>
   )

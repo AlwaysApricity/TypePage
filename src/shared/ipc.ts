@@ -1,3 +1,4 @@
+import type { AssistantInput, AssistantResult, AssistantStatus } from './assistant'
 import type {
   AppInfo,
   BookSummary,
@@ -18,6 +19,10 @@ import type {
 /** 主进程与渲染进程之间的 IPC 频道；preload 只暴露这里列出的调用 */
 export const CHANNELS = {
   locale: 'app:locale',
+  assistantStatus: 'assistant:status',
+  assistantKey: 'assistant:key',
+  assistantAsk: 'assistant:ask',
+  assistantCancel: 'assistant:cancel',
   appInfo: 'app:info',
   openDialog: 'book:open-dialog',
   openPath: 'book:open-path',
@@ -71,6 +76,10 @@ export interface FontList {
 
 /** 渲染进程可用的全部主进程能力 */
 export interface TypePageApi {
+  assistantStatus(): Promise<AssistantStatus>
+  assistantKey(key: string | null, remember: boolean): Promise<AssistantStatus>
+  assistantAsk(input: AssistantInput): Promise<AssistantResult>
+  assistantCancel(): Promise<void>
   setLanguage(locale: string): Promise<void>
   appInfo(): Promise<AppInfo>
   /** 系统文件选择器；用户取消时 canceled 为 true */

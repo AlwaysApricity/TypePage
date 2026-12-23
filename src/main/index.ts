@@ -8,6 +8,7 @@ import { z } from 'zod'
 import { CHANNELS, type OpenDialogResult, type PersistedState } from '@shared/ipc'
 import type { AppInfo, BookEdit, BookSummary, MenuAction, ProgressEvent, TxtOptions, TypesetRequest } from '@shared/types'
 import { toSafeFileName } from '@shared/util/text'
+import { createAssistant } from './assistant'
 import { BookDraft } from './books/drafts'
 import { BookError } from './books/errors'
 import { BookOpener, type ProgressHandler } from './books/open'
@@ -27,6 +28,7 @@ let mainWindow: BrowserWindow | null = null
 let store: AppStore
 let opener: BookOpener
 let engine: TypesetEngine
+let assistant: ReturnType<typeof createAssistant>
 const drafts = new WeakMap<LoadedBook, BookDraft>()
 
 // ---------- IPC 校验 ----------
@@ -71,7 +73,7 @@ function assertTrusted(event: Electron.IpcMainInvokeEvent): void {
   if (!mainWindow || event.sender.id !== mainWindow.webContents.id) {
     throw new BookError('INTERNAL', '拒绝来自非应用窗口的调用')
   }
-  if (!isAppUrl(event.senderFrame?.url ?? '')) {
+  if (event.senderFrame !== event.sender.mainFrame || !isAppUrl(event.senderFrame?.url ?? '')) {
     throw new BookError('INTERNAL', '拒绝来自非应用页面的调用')
   }
 }
@@ -156,6 +158,7 @@ function createWindow(): BrowserWindow {
   })
   win.on('closed', () => {
     if (mainWindow === win) {
+      assistant.cancel()
       mainWindow = null
       closeAllBooks()
       opener.cancel()
@@ -192,6 +195,16 @@ async function openWith(op: (opener: BookOpener, onProgress: ProgressHandler) =>
 }
 
 function registerIpc(): void {
+  assistant = createAssistant(app.getPath('userData'))
+  app.on('before-quit', () => assistant.cancel())
+  handle(CHANNELS.assistantStatus, () => assistant.status())
+  handle(CHANNELS.assistantKey, (key: unknown, remember: unknown) => {
+    if ((typeof key !== 'string' && key !== null) || typeof remember !== 'boolean') throw new Error('AI_KEY')
+    return assistant.setKey(key, remember)
+  })
+  handle(CHANNELS.assistantAsk, (input: unknown) => assistant.ask(input))
+  handle(CHANNELS.assistantCancel, () => assistant.cancel())
+
   handle(CHANNELS.locale, (locale: unknown) => {
     setLocale(z.string().max(10).parse(locale))
     installMenu()

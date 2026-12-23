@@ -33,6 +33,10 @@ function subscribe<T>(channel: string, handler: (payload: T) => void): () => voi
 }
 
 const api: TypePageApi = {
+  assistantStatus: () => invoke(CHANNELS.assistantStatus),
+  assistantKey: (key, remember) => invoke(CHANNELS.assistantKey, key, remember),
+  assistantAsk: (input) => invoke(CHANNELS.assistantAsk, input),
+  assistantCancel: () => invoke(CHANNELS.assistantCancel),
   setLanguage: (locale) => invoke(CHANNELS.locale, locale),
   appInfo: () => invoke(CHANNELS.appInfo),
   openDialog: () => invoke(CHANNELS.openDialog),

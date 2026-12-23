@@ -3,8 +3,9 @@ import { useAppStore } from '../store/app'
 import { BookDetails } from './BookDetails'
 import { ChapterEditor } from './ChapterEditor'
 import { t } from '@shared/i18n'
-import { Images, ListTree, Search, ChevronLeft, ChevronRight } from 'lucide-react'
+import { Sparkles, Images, ListTree, Search, ChevronLeft, ChevronRight } from 'lucide-react'
 import { IconButton } from './ui/primitives'
+import { AssistantPanel } from './AssistantPanel'
 import { BookExplorer } from './BookExplorer'
 import { Canvas } from './Canvas'
 import { Inspector } from './inspector/Inspector'
@@ -33,7 +34,7 @@ export function Workbench(): React.JSX.Element {
   const rootRef = React.useRef<HTMLDivElement>(null)
   const [width, setWidth] = React.useState(() => window.innerWidth)
   const [tocOverlayOpen, setTocOverlayOpen] = React.useState(false)
-  type Panel = 'toc' | 'search' | 'images'
+  type Panel = 'toc' | 'search' | 'images' | 'assistant'
   const [panel, setPanel] = React.useState<Panel>('toc')
   const [drawerOpen, setDrawerOpen] = React.useState(false)
 
@@ -97,12 +98,16 @@ export function Workbench(): React.JSX.Element {
           <IconButton label={t('目录')} onClick={toggleToc} active={visible && panel === 'toc'}><ListTree size={18} /></IconButton>
           <IconButton label={t('全书搜索')} active={visible && panel === 'search'} onClick={() => toggle('search')}><Search size={18} /></IconButton>
           <IconButton label={t('图片资源')} active={visible && panel === 'images'} onClick={() => toggle('images')}><Images size={18} /></IconButton>
+          <IconButton label={t('AI 排版助手')} active={visible && panel === 'assistant'} onClick={() => toggle('assistant')}>
+            <Sparkles size={18} className="text-brand"/>
+          </IconButton>
           <div className="my-1 h-px w-6 bg-line" />
           <IconButton label={t('上一章')} disabled={currentChapter === 0} onClick={() => step(currentChapter - 1)}><ChevronLeft size={18} /></IconButton>
           <IconButton label={t('下一章')} disabled={currentChapter + 1 >= chapters.length} onClick={() => step(currentChapter + 1)}><ChevronRight size={18} /></IconButton>
         </div>
         {visible && panel === 'toc' && !tocOverlay && <TocPanel onDetails={editDetails} variant="docked" />}
-        {visible && panel !== 'toc' &&
+        <AssistantPanel active={visible && panel === 'assistant'} floating={tocOverlay} onClose={() => show(false)} />
+        {visible && (panel === 'search' || panel === 'images') &&
           <div className={'w-[246px] shrink-0 border-r border-line bg-toolbar ' + (tocOverlay ? 'absolute inset-y-0 left-12 z-20 shadow-pop' : '')}>
             <BookExplorer tab={panel} onNavigate={navigate} onClose={() => show(false)} />
           </div>}

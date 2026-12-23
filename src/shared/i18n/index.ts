@@ -1,3 +1,4 @@
+import { assistant } from './assistant'
 import { messages } from './messages'
 import { explorer } from './explorer'
 import { editor } from './editor'
@@ -8,7 +9,7 @@ import { workspace } from './workspace'
 export const locales = { 'zh-CN': '简体中文', 'zh-TW': '繁體中文', en: 'English', ja: '日本語' } as const
 export type Locale = keyof typeof locales
 let locale: Locale = 'zh-CN'
-const strings: Record<string, readonly [string, string, string]> = { ...messages, ...explorer, ...workspace, ...menu, ...inspector, ...editor }
+const strings: Record<string, readonly [string, string, string]> = { ...messages, ...explorer, ...workspace, ...menu, ...inspector, ...editor, ...assistant }
 export function setLocale(value: string | null): Locale {
   locale = value && Object.hasOwn(locales, value) ? value as Locale : 'zh-CN'
   return locale

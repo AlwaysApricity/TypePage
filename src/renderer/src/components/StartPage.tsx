@@ -77,7 +77,7 @@ export function StartPage(): React.JSX.Element {
             ))}
           </ul>
         </section>}
-        <p className="mt-6 flex items-center justify-center gap-2 text-xs text-ink-2"><ShieldCheck size={15}/>{t('书籍处理完全在本机完成，无需联网。原书文件保持不变。')}</p>
+        <p className="mt-6 flex items-center justify-center gap-2 text-xs text-ink-2"><ShieldCheck size={15}/>{t('本地编辑与导出，原书保持不变。仅 AI 助手需要联网。')}</p>
       </div>
     </div>
   )
