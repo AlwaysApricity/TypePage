@@ -6,6 +6,7 @@ export type BookErrorCode =
   | 'TOO_LARGE'
   | 'EMPTY'
   | 'IO'
+  | 'CANCELED'
   | 'INTERNAL'
 
 /** 面向用户的书籍错误：message 为简体中文提示，detail 供日志与「详细信息」使用 */

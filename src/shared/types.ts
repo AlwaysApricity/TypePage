@@ -16,7 +16,16 @@ export interface TxtOptions {
   detectHeadings: boolean
 }
 
+export type CoverTheme = 'pine' | 'linen' | 'ink'
+export type CoverChoice = 'original' | CoverTheme | 'image'
+
+export type BookEdit =
+  | { kind: 'chapter'; index: number; html: string }
+  | { kind: 'details'; title: string; author: string; cover: CoverChoice; image?: string }
+  | { kind: 'reset' }
+
 export interface BookMetadata {
+  coverTheme?: CoverTheme
   title: string
   author?: string
   language?: string
@@ -77,6 +86,7 @@ export interface BookSummary {
   warnings: BookWarning[]
   txt?: TxtSourceInfo
   isSample?: boolean
+  draft?: { chapters: number[]; cover: CoverChoice; originalCover?: string }
 }
 
 export interface ChapterContent {
@@ -192,6 +202,8 @@ export interface Preset {
   builtin: boolean
   description?: string
   settings: TypesetSettings
+  /** 应用模板后应视为「用户主动修改」的属性路径；缺省时按模板覆盖的全部文字与样式路径处理 */
+  explicit?: string[]
 }
 
 export interface FontInfo {
@@ -222,12 +234,14 @@ export interface TypesetResult {
   key: string
   /** PDF 内容的 SHA-256，导出时用于确认保存的就是预览的那一份 */
   checksum: string
-  bytes: ArrayBuffer
+  bytes: Uint8Array
   elapsedMs: number
   warnings: string[]
 }
 
-export type ExportResult = { canceled: true } | { canceled: false; filePath: string; bytes: number }
+export type ExportResult =
+  | { canceled: true }
+  | { canceled: false; filePath: string; bytes: number; checksum: string; version: number }
 
 export interface RecentFile {
   path: string

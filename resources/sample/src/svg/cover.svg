@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="1600" viewBox="0 0 1200 1600" role="img" aria-label="《纸上小记》封面">
+  <title>纸上小记</title>
+  <!-- 底色与边框 -->
+  <rect x="0" y="0" width="1200" height="1600" fill="#f4f0e6"/>
+  <rect x="60" y="60" width="1080" height="1480" fill="none" stroke="#176b55" stroke-width="6"/>
+  <rect x="88" y="88" width="1024" height="1424" fill="none" stroke="#176b55" stroke-width="2" stroke-dasharray="10 10"/>
+
+  <!-- 一摞纸：右上角折起 -->
+  <g transform="translate(300 400) rotate(-6 260 200)">
+    <rect x="0" y="0" width="520" height="400" rx="8" fill="#fbfaf6" stroke="#202623" stroke-width="5"/>
+    <polygon points="400,0 520,120 400,120" fill="#e6e1d3" stroke="#202623" stroke-width="5" stroke-linejoin="round"/>
+    <line x1="60" y1="130" x2="340" y2="130" stroke="#9aa39e" stroke-width="5" stroke-linecap="round"/>
+    <line x1="60" y1="180" x2="420" y2="180" stroke="#9aa39e" stroke-width="5" stroke-linecap="round"/>
+    <line x1="60" y1="230" x2="390" y2="230" stroke="#9aa39e" stroke-width="5" stroke-linecap="round"/>
+    <line x1="60" y1="280" x2="430" y2="280" stroke="#9aa39e" stroke-width="5" stroke-linecap="round"/>
+    <line x1="60" y1="330" x2="270" y2="330" stroke="#9aa39e" stroke-width="5" stroke-linecap="round"/>
+  </g>
+
+  <!-- 一枚绿色书签 -->
+  <g transform="translate(820 520)">
+    <path d="M0 0 H120 V300 L60 250 L0 300 Z" fill="#176b55" stroke="#124f3f" stroke-width="4" stroke-linejoin="round"/>
+    <circle cx="60" cy="44" r="12" fill="#f4f0e6" stroke="#124f3f" stroke-width="4"/>
+    <line x1="22" y1="96" x2="98" y2="96" stroke="#f4f0e6" stroke-width="4" stroke-linecap="round"/>
+    <line x1="22" y1="126" x2="84" y2="126" stroke="#f4f0e6" stroke-width="4" stroke-linecap="round"/>
+  </g>
+
+  <!-- 书名与副题 -->
+  <text x="600" y="1010" text-anchor="middle" font-family="'SimSun', 'Songti SC', 'Noto Serif CJK SC', serif" font-size="140" font-weight="700" fill="#202623" letter-spacing="18">纸上小记</text>
+  <line x1="420" y1="1078" x2="780" y2="1078" stroke="#176b55" stroke-width="4"/>
+  <text x="600" y="1160" text-anchor="middle" font-family="'Microsoft YaHei', 'PingFang SC', 'Noto Sans CJK SC', sans-serif" font-size="44" fill="#626b66" letter-spacing="5">纸、折页、书脊与书签的四章小记</text>
+  <text x="600" y="1370" text-anchor="middle" font-family="'Microsoft YaHei', 'PingFang SC', 'Noto Sans CJK SC', sans-serif" font-size="44" fill="#202623" letter-spacing="4">TypePage 示例</text>
+</svg>

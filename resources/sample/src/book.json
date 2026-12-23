@@ -1,0 +1,81 @@
+{
+  "title": "纸上小记",
+  "author": "TypePage 示例",
+  "language": "zh-CN",
+  "publisher": "TypePage",
+  "description": "四章关于纸、折页、书脊与书签的原创随笔，随书附四幅线条插图。",
+  "identifier": "urn:typepage:sample:paper-jottings-2026",
+  "modified": "2026-01-01T00:00:00Z",
+  "css": "styles/book.css",
+  "cover": {
+    "page": "cover.xhtml",
+    "href": "images/cover.svg",
+    "source": "svg/cover.svg",
+    "title": "封面",
+    "alt": "《纸上小记》封面：一摞纸、一枚书签与书名"
+  },
+  "images": [
+    {
+      "id": "img-paper",
+      "source": "svg/paper.svg",
+      "href": "images/fig1.svg"
+    },
+    {
+      "id": "img-bookmark",
+      "source": "svg/bookmark.svg",
+      "href": "images/appendix/fig1.svg"
+    },
+    {
+      "id": "img-spine",
+      "source": "svg/spine.svg",
+      "href": "images/fig2.svg"
+    },
+    {
+      "id": "img-ink",
+      "source": "svg/ink.svg",
+      "href": "images/appendix/fig2.svg"
+    }
+  ],
+  "chapters": [
+    {
+      "id": "ch1",
+      "source": "chapters/ch01.html",
+      "href": "text/ch01.xhtml",
+      "title": "第一章　纸从何处来",
+      "sections": [
+        { "anchor": "sec1-1", "title": "一、一棵树的漫长回答" },
+        { "anchor": "sec1-2", "title": "二、从纸浆到一张白纸" }
+      ]
+    },
+    {
+      "id": "ch2",
+      "source": "chapters/ch02.html",
+      "href": "text/ch02.xhtml",
+      "title": "第二章　折页与留白",
+      "sections": [
+        { "anchor": "sec2-1", "title": "一、一折一页的秩序" },
+        { "anchor": "sec2-2", "title": "二、空白也在说话" }
+      ]
+    },
+    {
+      "id": "ch3",
+      "source": "chapters/ch03.html",
+      "href": "text/ch03.xhtml",
+      "title": "第三章　书脊上的线",
+      "sections": [
+        { "anchor": "sec3-1", "title": "三、穿针引线的装订" },
+        { "anchor": "sec3-2", "title": "四、书脊记住的重量" }
+      ]
+    },
+    {
+      "id": "ch4",
+      "source": "chapters/ch04.html",
+      "href": "text/ch04.xhtml",
+      "title": "第四章　书签与归途",
+      "sections": [
+        { "anchor": "sec4-1", "title": "五、夹在页间的一小截时光" },
+        { "anchor": "sec4-2", "title": "六、合上书以后" }
+      ]
+    }
+  ]
+}

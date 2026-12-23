@@ -1,0 +1,71 @@
+@charset "UTF-8";
+
+/* 示例书样式：只使用基本排版规则，不引用任何外部资源 */
+body {
+  margin: 0 auto;
+  padding: 1em 1.2em;
+  max-width: 40em;
+  color: #202623;
+  font-family: "Noto Serif CJK SC", "Source Han Serif SC", "SimSun", serif;
+  line-height: 1.8;
+  text-align: justify;
+}
+
+h1.chapter-title {
+  margin: 1.6em 0 1.2em;
+  font-size: 1.7em;
+  font-weight: 700;
+  text-align: center;
+  letter-spacing: 0.08em;
+}
+
+h2 {
+  margin: 1.4em 0 0.7em;
+  font-size: 1.2em;
+  font-weight: 700;
+  color: #176b55;
+}
+
+p {
+  margin: 0 0 0.75em;
+  text-indent: 2em;
+}
+
+blockquote {
+  margin: 1.2em 1.6em;
+  padding: 0.6em 1em;
+  border-left: 3px solid #176b55;
+  background-color: #f1f5f3;
+  color: #33413b;
+}
+
+blockquote p {
+  text-indent: 0;
+}
+
+blockquote footer {
+  margin-top: 0.4em;
+  font-size: 0.875em;
+  color: #626b66;
+  text-align: right;
+}
+
+figure {
+  margin: 1.4em auto;
+  text-align: center;
+}
+
+figure img {
+  max-width: 78%;
+  height: auto;
+}
+
+figcaption {
+  margin-top: 0.5em;
+  font-size: 0.875em;
+  color: #626b66;
+}
+
+.long-token {
+  word-break: break-all;
+}

@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="480" height="320" viewBox="0 0 480 320" role="img" aria-label="一张对折的纸">
+  <title>一张对折的纸</title>
+  <rect x="0" y="0" width="480" height="320" fill="#fbfaf6"/>
+  <rect x="8" y="8" width="464" height="304" fill="none" stroke="#e2ddd0" stroke-width="2"/>
+  <g transform="translate(110 32)">
+    <rect x="0" y="0" width="260" height="234" fill="#ffffff" stroke="#202623" stroke-width="4" stroke-linejoin="round"/>
+    <polygon points="198,0 260,62 198,62" fill="#e6e1d3" stroke="#202623" stroke-width="4" stroke-linejoin="round"/>
+    <!-- 中缝折痕 -->
+    <line x1="130" y1="0" x2="130" y2="234" stroke="#176b55" stroke-width="3" stroke-dasharray="10 8"/>
+    <!-- 左半页的横线 -->
+    <line x1="24" y1="92" x2="106" y2="92" stroke="#9aa39e" stroke-width="4" stroke-linecap="round"/>
+    <line x1="24" y1="122" x2="106" y2="122" stroke="#9aa39e" stroke-width="4" stroke-linecap="round"/>
+    <line x1="24" y1="152" x2="84" y2="152" stroke="#9aa39e" stroke-width="4" stroke-linecap="round"/>
+    <!-- 右半页的横线 -->
+    <line x1="154" y1="98" x2="226" y2="98" stroke="#9aa39e" stroke-width="4" stroke-linecap="round"/>
+    <line x1="154" y1="128" x2="208" y2="128" stroke="#9aa39e" stroke-width="4" stroke-linecap="round"/>
+  </g>
+  <text x="240" y="300" text-anchor="middle" font-family="'Microsoft YaHei', 'PingFang SC', sans-serif" font-size="16" fill="#626b66">纸张</text>
+</svg>

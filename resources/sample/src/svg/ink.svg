@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="480" height="320" viewBox="0 0 480 320" role="img" aria-label="案头的墨水瓶与旧笔">
+  <title>墨水瓶与旧笔</title>
+  <rect x="0" y="0" width="480" height="320" fill="#f7f4ec"/>
+  <rect x="8" y="8" width="464" height="304" fill="none" stroke="#e8e0cf" stroke-width="2"/>
+  <!-- 墨水瓶瓶身 -->
+  <polygon points="166,166 274,166 300,262 140,262" fill="#2b3a44" stroke="#202623" stroke-width="4" stroke-linejoin="round"/>
+  <!-- 瓶颈与瓶盖 -->
+  <rect x="184" y="126" width="72" height="42" fill="#3d4f5a" stroke="#202623" stroke-width="4" stroke-linejoin="round"/>
+  <rect x="174" y="104" width="92" height="24" rx="4" fill="#c9772b" stroke="#8f5218" stroke-width="4"/>
+  <!-- 瓶身上的高光 -->
+  <ellipse cx="220" cy="210" rx="24" ry="10" fill="#7fa7b8" opacity="0.55"/>
+  <!-- 斜放的旧笔 -->
+  <g transform="rotate(-32 336 196)">
+    <rect x="328" y="92" width="16" height="152" rx="4" fill="#e9e2d0" stroke="#202623" stroke-width="4"/>
+    <rect x="328" y="92" width="16" height="24" fill="#c9772b" stroke="#8f5218" stroke-width="3"/>
+    <polygon points="328,244 344,244 336,274" fill="#202623" stroke="#202623" stroke-width="2" stroke-linejoin="round"/>
+  </g>
+  <!-- 墨滴 -->
+  <circle cx="128" cy="238" r="8" fill="#2b3a44"/>
+  <circle cx="110" cy="260" r="4" fill="#2b3a44"/>
+  <text x="240" y="302" text-anchor="middle" font-family="'Microsoft YaHei', 'PingFang SC', sans-serif" font-size="16" fill="#626b66">墨水瓶与旧笔</text>
+</svg>
