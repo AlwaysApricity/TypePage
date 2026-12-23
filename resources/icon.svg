@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 256 256">
+  <title>TypePage</title>
+  <defs>
+    <linearGradient id="tile" x2=".65" y2="1">
+      <stop stop-color="#242529"/><stop offset=".6" stop-color="#09090b"/><stop offset="1" stop-color="#020204"/>
+    </linearGradient>
+    <linearGradient id="leaf" x1="0" y1="0" x2="1" y2=".35">
+      <stop stop-color="#fff"/><stop offset=".65" stop-color="#f9f9fc"/><stop offset="1" stop-color="#babac2"/>
+    </linearGradient>
+    <linearGradient id="fold" x1="0" y1="0" x2="1" y2="0">
+      <stop stop-color="#8c8e98"/><stop offset=".48" stop-color="#e8e9ee"/><stop offset="1" stop-color="#fff"/>
+    </linearGradient>
+    <linearGradient id="ribbon" x2="0" y2="1">
+      <stop stop-color="#ffd195"/><stop offset="1" stop-color="#f39543"/>
+    </linearGradient>
+  </defs>
+  <rect x="4" y="4" width="248" height="248" rx="54" fill="url(#tile)"/>
+  <rect x="5" y="5" width="246" height="246" rx="53" fill="none" stroke="#fff" stroke-opacity=".13" stroke-width="2"/>
+  <!-- Two opposing leaves share a gutter. Their upper edges draw a T and a P. -->
+  <path fill="url(#leaf)" d="M36 53h57q18 0 30 11v147q-12-11-34-12V86H66q-16 0-23 15l-7 14z"/>
+  <path fill="url(#fold)" fill-rule="evenodd" d="M133 64q11-11 31-11h8c31 0 51 18 51 46 0 30-21 50-54 50h-4v50q-21 2-32 12zm32 20v36h5c13 0 21-7 21-19s-8-17-21-17z"/>
+  <path d="M48 117h22v67l-11-9-11 9z" fill="url(#ribbon)"/>
+</svg>
