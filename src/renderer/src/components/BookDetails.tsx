@@ -1,4 +1,5 @@
 import * as React from 'react'
+import { useUnsavedChanges } from '../lib/unsaved'
 import { Check, CloudUpload, RotateCcw } from 'lucide-react'
 import type { BookSummary, CoverChoice } from '@shared/types'
 import { t } from '@shared/i18n'
@@ -20,6 +21,8 @@ export function BookDetails({ book, onClose }: { book: BookSummary; onClose: () 
   const [busy, setBusy] = React.useState(false)
   const [error, setError] = React.useState('')
   const [confirm, setConfirm] = React.useState(false)
+  useUnsavedChanges(busy || title !== book.metadata.title || author !== (book.metadata.author ?? '') ||
+    cover !== (book.draft?.cover ?? 'original') || !!image)
   const editBook = useAppStore((s) => s.editBook)
   const geometry = pageGeometry(useAppStore((s) => s.settings.values.page))
   const aspect = geometry.widthMm / geometry.heightMm

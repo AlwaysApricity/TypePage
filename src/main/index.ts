@@ -148,6 +148,15 @@ function createWindow(): BrowserWindow {
     const focused = win.webContents.focusedFrame
     win.webContents.setIgnoreMenuShortcuts(focused?.name === 'typepage-editor')
   })
+  win.webContents.on('will-prevent-unload', event => {
+    const choice = dialog.showMessageBoxSync(win, {
+      type: 'warning', title: 'TypePage', message: t('放弃本次修改？'),
+      detail: t('尚有未保存的修改，退出后将无法恢复。'),
+      buttons: [t('取消'), t('放弃修改')], defaultId: 0, cancelId: 0
+    })
+    // Electron's will-prevent-unload event cancels the page's veto.
+    if (choice === 1) event.preventDefault()
+  })
   win.webContents.setWindowOpenHandler(() => ({ action: 'deny' }))
   win.webContents.on('will-navigate', (event, url) => {
     if (!isAppUrl(url)) event.preventDefault()
@@ -196,7 +205,6 @@ async function openWith(op: (opener: BookOpener, onProgress: ProgressHandler) =>
 
 function registerIpc(): void {
   assistant = createAssistant(app.getPath('userData'))
-  app.on('before-quit', () => assistant.cancel())
   handle(CHANNELS.assistantStatus, () => assistant.status())
   handle(CHANNELS.assistantKey, (key: unknown, remember: unknown) => {
     if ((typeof key !== 'string' && key !== null) || typeof remember !== 'boolean') throw new Error('AI_KEY')
@@ -426,9 +434,13 @@ if (!app.requestSingleInstanceLock()) {
     if (process.platform !== 'darwin') app.quit()
   })
 
-  app.on('before-quit', () => {
-    void store?.flush()
+  // The renderer has closed. Do not terminate Node with the final write still pending.
+  app.once('will-quit', event => {
+    assistant?.cancel()
     opener?.dispose()
     engine?.dispose()
+    if (!store) return
+    event.preventDefault()
+    void store.flush().finally(() => app.quit())
   })
 }

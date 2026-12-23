@@ -10,3 +10,7 @@ npm-debug.log*
 Thumbs.db
 tests/fixtures/generated/
 tests/e2e/artifacts/
+.env
+.env.*
+!.env.example
+electron.vite.config.ts.*.mjs

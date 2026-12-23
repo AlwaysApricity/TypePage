@@ -1,4 +1,5 @@
 import * as React from 'react'
+import { useUnsavedChanges } from '../lib/unsaved'
 import { t } from '@shared/i18n'
 import * as Dialog from '@radix-ui/react-dialog'
 import { Bold, Check, ChevronDown, ChevronUp, CodeXml, Columns2, Italic, Minus, PenLine, Pilcrow, Plus, Redo2, Search, Undo2, X } from 'lucide-react'
@@ -134,6 +135,7 @@ export function ChapterEditor({ chapter, initialMode = 'visual', onClose, onSave
   const [dirty, setDirty] = React.useState(false)
   const [busy, setBusy] = React.useState(false)
   const [discard, setDiscard] = React.useState(false)
+  useUnsavedChanges(dirty || busy)
   const [error, setError] = React.useState('')
   const [searchOpen, setSearchOpen] = React.useState(false)
   const [revision, markEdit] = React.useReducer(n => n + 1, 0)

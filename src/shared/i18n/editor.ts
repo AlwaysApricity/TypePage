@@ -37,6 +37,8 @@ export const editor = {
   '关闭查找': ['關閉尋找', 'Close search', '検索を閉じる'],
   '章节编辑器': ['章節編輯器', 'Chapter editor', '章エディター'],
   '修改会用于预览和导出，原书文件保持不变。': ['修改會用於預覽和匯出，原書檔案保持不變。', 'Edits appear in previews and exports. The original file stays unchanged.', '変更はプレビューと書き出しに反映されます。元のファイルは変更されません。'],
+  '无法保存设置，请检查本机存储空间。': ['無法儲存設定，請檢查儲存空間。', 'Could not save settings. Check available disk space.', '設定を保存できません。空き容量を確認してください。'],
+  '尚有未保存的修改，退出后将无法恢复。': ['尚有未儲存的修改，結束後將無法復原。', 'Your unsaved changes will be lost if you quit.', '終了すると未保存の変更は失われます。'],
   '放弃本次修改？': ['捨棄這次修改嗎？', 'Discard changes?', '変更を破棄しますか？'],
   '本章尚有未应用的内容。放弃后将无法恢复。': ['本章還有未套用的修改。捨棄後將無法復原。', 'This chapter has unapplied changes. Discarding them can’t be undone.', 'この章には未適用の変更があります。破棄すると元に戻せません。'],
   '继续编辑': ['繼續編輯', 'Keep editing', '編集を続ける'],

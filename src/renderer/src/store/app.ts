@@ -174,7 +174,7 @@ const ZOOM_MIN = 0.25
 const ZOOM_MAX = 3
 
 let toastSeq = 0
-let persistTimer: ReturnType<typeof setTimeout> | null = null
+let persistQueued = false
 
 // Worker 的提示同时用于日志。只在显示时翻译，保留原始数值、文件名和字体名。
 const notices: [RegExp, string][] = [
@@ -356,9 +356,12 @@ function scheduleTypeset(delay = TYPESET_DEBOUNCE_MS): void {
 }
 
 function persistSoon(): void {
-  if (persistTimer) clearTimeout(persistTimer)
-  persistTimer = setTimeout(() => {
-    persistTimer = null
+  // Coalesce synchronous state updates only. The main process debounces disk I/O
+  // and must already have the latest snapshot if the user immediately quits.
+  if (persistQueued) return
+  persistQueued = true
+  queueMicrotask(() => {
+    persistQueued = false
     const state = useAppStore.getState()
     const payload: PersistedState = {
       version: 1,
@@ -368,8 +371,10 @@ function persistSoon(): void {
       recent: state.recent,
       ui: { tocOpen: state.tocOpen, mode: state.mode, inspectorTab: state.inspectorTab }
     }
-    void window.typepage.saveStore(payload).catch(() => undefined)
-  }, 300)
+    void window.typepage.saveStore(payload).catch(() => {
+      useAppStore.getState().toast('error', t('无法保存设置，请检查本机存储空间。'))
+    })
+  })
 }
 
 export const useAppStore = create<AppState>()((set, get) => {
@@ -687,6 +692,7 @@ export const useAppStore = create<AppState>()((set, get) => {
       const next = withAvailableFonts(base, fonts)
       commit({ values: normalizeSettings(next.values).values, explicit: next.explicit })
       set({ activePresetId: id })
+      persistSoon()
       get().toast('info', t('已应用模板「{0}」', preset.builtin ? t(preset.name) : preset.name))
     },
 
