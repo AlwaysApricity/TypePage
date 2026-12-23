@@ -160,7 +160,7 @@ export function TocPanel({ variant, onDetails, onClose }: { onDetails: () => voi
               {book.metadata.author}
             </p>
           ) : null}
-          <button type="button" className="mt-2 text-xs font-medium text-brand hover:underline" onClick={onDetails}>
+          <button type="button" className="tp-button tp-ghost mt-1.5 max-w-full rounded-md bg-brand-soft px-2 py-1 text-xs font-medium text-brand" onClick={onDetails}>
             {t('更换封面')}
           </button>
         </div>

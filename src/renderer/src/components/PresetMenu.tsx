@@ -86,7 +86,7 @@ export function PresetMenu(): React.JSX.Element {
               )
             }
             return (
-              <div key={preset.id} className={cn('group flex items-center gap-1 rounded px-1 hover:bg-canvas', selected && 'bg-brand-soft')}>
+              <div key={preset.id} className="tp-option group flex items-center gap-1 rounded px-1">
                 <button
                   type="button"
                   role="option"

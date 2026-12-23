@@ -130,7 +130,7 @@ export function Tip({
   side?: 'top' | 'right' | 'bottom' | 'left'
 }): React.JSX.Element {
   return (
-    <TooltipPrimitive.Root delayDuration={350}>
+    <TooltipPrimitive.Root disableHoverableContent delayDuration={350}>
       <TooltipPrimitive.Trigger asChild>{children}</TooltipPrimitive.Trigger>
       <TooltipPrimitive.Portal>
         <TooltipPrimitive.Content side={side} sideOffset={7} className="z-50 flex items-center gap-2 rounded-lg bg-ink px-2.5 py-1.5 text-xs text-paper shadow-pop">

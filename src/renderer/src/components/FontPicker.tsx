@@ -61,7 +61,7 @@ export function FontPicker({
           <button
             type="button"
             aria-label={ariaLabel}
-            className="flex h-8 w-full items-center justify-between gap-1 rounded border border-line bg-paper px-2 text-sm text-ink hover:border-ink-2/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand/40"
+            className="tp-field flex h-8 w-full items-center justify-between gap-1 rounded border bg-paper px-2 text-sm text-ink"
           >
             <span className="truncate">{current ? current.displayName : value}</span>
             <ChevronDown className="h-4 w-4 shrink-0 text-ink-2" />
@@ -108,7 +108,7 @@ export function FontPicker({
             {list.map((font) => {
               const selected = font.family === value
               return (
-                <div key={font.id} className="group flex items-center gap-1 rounded hover:bg-canvas" onMouseEnter={() => setPreview(font.family)}>
+                <div key={font.id} className="tp-option group flex items-center gap-1 rounded" onMouseEnter={() => setPreview(font.family)}>
                   <button
                     type="button"
                     role="option"
@@ -147,7 +147,7 @@ export function FontPicker({
             })}
           </div>
           <div className="mt-2 border-t border-line pt-2">
-            <Button variant="ghost" size="sm" onClick={() => void addUserFont()}>
+            <Button variant="ghost" size="sm" className="w-full bg-brand-soft text-brand" onClick={() => void addUserFont()}>
               <Plus className="h-4 w-4" />
               {t('添加本地字体…')}
             </Button>

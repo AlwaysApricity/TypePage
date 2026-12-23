@@ -66,7 +66,7 @@ export function Appearance(): React.JSX.Element {
       <PopoverContent className="w-[324px] rounded-xl p-4" aria-label={t('外观与配色')}>
         <label className="mb-3 flex items-center justify-between border-b border-line pb-3 text-sm font-medium">
           {getLocale() === 'en' ? 'Language' : t('语言') + ' · Language'}
-          <select className="rounded border border-line bg-toolbar px-2 py-1.5" aria-label="Language" value={getLocale()}
+          <select className="tp-field cursor-pointer rounded border bg-toolbar px-2 py-1.5" aria-label="Language" value={getLocale()}
             onChange={(e) => {
               localStorage.setItem('language', setLocale(e.target.value))
               window.dispatchEvent(new Event('typepage-locale'))
@@ -78,7 +78,7 @@ export function Appearance(): React.JSX.Element {
         <div className="flex gap-1 rounded-lg bg-canvas p-1">
           {modes.map(({ id, icon: Icon, label }) => (
             <button key={id} aria-pressed={mode === id} onClick={() => useTheme.setState({ mode: id })}
-              className={cn('flex h-8 flex-1 items-center justify-center gap-1 whitespace-nowrap rounded text-xs', mode === id ? 'bg-paper font-semibold text-ink shadow-sm' : 'text-ink-2 hover:text-ink')}>
+              className={cn('tp-segment flex h-8 flex-1 items-center justify-center gap-1 whitespace-nowrap rounded text-sm text-ink-2', mode === id && 'font-semibold')}>
               <Icon size={14} />{t(label)}
             </button>
           ))}
@@ -87,7 +87,7 @@ export function Appearance(): React.JSX.Element {
         <div className="grid grid-cols-6 gap-1">
           {palettes.map(({ id, name, light, dark: deep }) => (
             <button key={id} aria-pressed={accent === id} onClick={() => useTheme.setState({ accent: id })}
-              className="flex flex-col items-center gap-2 rounded py-1 text-xs text-ink-2 hover:bg-canvas">
+              className="tp-swatch flex flex-col items-center gap-2 rounded-md py-1.5 text-xs text-ink-2">
               <span className="grid h-7 w-7 place-items-center rounded-full text-brand-contrast" style={{ background: 'rgb(' + (dark ? deep : light) + ')' }}>
                 {accent === id && <Check size={16} strokeWidth={3} />}
               </span>
