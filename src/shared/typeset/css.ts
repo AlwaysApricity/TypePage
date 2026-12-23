@@ -225,6 +225,9 @@ export function buildStylesheet(input: StyleInput): string {
 
   if (unify) {
     if (bookCss) parts.push(bookCss)
+    // EPUB body is mapped to the chapter wrapper. In uniform mode the user's
+    // margins define the text area. Preserve nested quote, list and table padding.
+    parts.push('.tp-ch[data-ch]{padding:0!important;margin:0!important;width:auto!important;min-width:0!important;max-width:none!important}')
     parts.push(userRules)
   } else {
     parts.push(userRules)
