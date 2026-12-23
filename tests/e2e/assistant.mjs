@@ -1,7 +1,7 @@
 // npm run build && node tests/e2e/assistant.mjs [--exe="path/to/TypePage.exe"]
 // 完全离线。使用临时配置、虚构密钥和主进程 fetch 替身，绝不转发请求。
 import assert from 'node:assert/strict'
-import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises'
+import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -186,6 +186,22 @@ try {
   await id('key').waitFor()
   assert.equal(await id('key').inputValue(), '')
   pass('清除本次密钥，页面和浏览器存储均未泄露密钥')
+
+  if (process.platform === 'win32') {
+    await id('key').fill(fakeKey)
+    await id('panel').getByRole('switch', { name: '在本机加密保存' }).click()
+    await id('save').click()
+    await id('prompt').waitFor()
+    const cipher = await readFile(path.join(userData, 'deepseek-key.bin'))
+    assert.ok(cipher.length > 0 && !cipher.includes(Buffer.from(fakeKey)))
+    const restored = await page.evaluate(() => window.typepage.assistantStatus())
+    assert.deepEqual(restored, { configured:true, source:'system' })
+    await id('settings').click()
+    await id('clear-key').click()
+    await id('key').waitFor()
+    await assert.rejects(readFile(path.join(userData, 'deepseek-key.bin')), { code:'ENOENT' })
+    pass('Windows 系统加密保存、读取与清除测试密钥')
+  }
   assert.deepEqual(errors, [])
 } catch (err) {
   errors.push(String(err))
