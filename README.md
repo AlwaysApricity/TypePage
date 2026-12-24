@@ -1,6 +1,6 @@
 # TypePage
 
-TypePage 在本机打开可重排的 EPUB 和 TXT，支持修改章节正文、书名、作者与封面，调整全书版式，再导出带文字层的 PDF。无需登录，书籍处理可以离线完成。原书只读，修改保存在本机草稿中。
+TypePage 在本机打开 EPUB、MOBI、AZW3 和 TXT，支持修改章节正文、书名、作者与封面，调整全书版式，再导出带文字层的 PDF。无需登录，书籍处理可以离线完成。原书只读，修改保存在本机草稿中。
 
 ![TypePage 工作台](docs/screenshots/workbench.png)
 
@@ -8,7 +8,7 @@ TypePage 在本机打开可重排的 EPUB 和 TXT，支持修改章节正文、�
 
 ## 第一次导出
 
-1. 在首页点击 **打开示例书**，或把自己的 EPUB、TXT 拖入窗口。
+1. 在首页点击 **打开示例书**，或把自己的 EPUB、MOBI、AZW3 或 TXT 文件拖入窗口。
 2. 在左栏选择章节。用 **全书搜索** 查找正文，用 **图片资源** 浏览插图和定位所属章节。
 3. 在 **样式** 中选择 **统一排版**，然后去 **文字 → 正文** 调整字体和字号。排英文书时请改 **西文** 字体。正文、章标题和引用各有独立设置。
 4. 在 **页面** 中选择 A4、A5、B5 或自定义纸张，设置方向、页边距、装订留白和页眉页脚。要复用这套设置，请在工具栏的排版模板菜单里选择 **保存当前为模板**。窗口较窄时可拉宽窗口显示菜单。
@@ -58,8 +58,16 @@ TypePage 在本机打开可重排的 EPUB 和 TXT，支持修改章节正文、�
 
 ## 适用范围
 
-- 支持无 DRM 的可重排 EPUB 和 TXT。当前输出格式为 PDF，不会写回 EPUB 或 TXT。固定版式 EPUB、扫描件 OCR 和 PDF 导入暂不支持。图片中的文字仍是图像。
-- 单个输入文件上限 256 MB，EPUB 解压后不超过 512 MB、6,000 个条目，每本书最多 4,000 章。单书草稿上限 64 MB。
+| 输入 | 导入方式 |
+| --- | --- |
+| EPUB | 可重排的 EPUB 2 / 3，支持分层目录、封面、插图与章节样式 |
+| MOBI | 旧版 MOBI 可读取正文、目录和图片。含两套正文的合订 MOBI 优先使用 KF8 部分，避免重复导出 |
+| AZW3 | 读取 KF8 章节、分层目录、样式表、封面和插图 |
+| TXT | 自动识别编码与章节，可手动调整 |
+
+- 在本地直接打开书籍，转换时无需安装 Calibre。四种格式共用编辑、排版和 PDF 导出流程，修改保存为本地草稿，原书保持不变。
+- 适用于无 DRM 的可重排电子书。暂不支持受保护的 Kindle 书籍、KFX、固定版式、扫描件 OCR 或 PDF 导入。图片中的文字仍是图像。旧版 MOBI 缺少结构信息时，原书可用的字号、样式和目录层级可能有限。
+- 单个输入文件上限 256 MB，EPUB 解压后不超过 512 MB、6,000 个条目。Kindle 解压后正文及内部样式等数据流上限 96 MB，解析超时为 90 秒。每本书最多 4,000 章。单书草稿上限 64 MB。
 - TXT 乱码时可手动选择 UTF-8、GB18030 / GBK 或 UTF-16 LE / BE。原书样式影响换字体时，试用 **统一排版**。如有缺字，请检查字体是否覆盖目标字符。可添加本地 TTF、OTF、TTC 或 OTC 字体。
 - 复杂原书样式、特殊字体和图片缺失可能影响重排效果。打印前请检查导出的 PDF。
 
@@ -83,6 +91,7 @@ npm run typecheck
 npm test
 npm run build
 npm run test:e2e -- --no-build
+npm run test:kindle
 node tests/e2e/edit.mjs
 node tests/e2e/appearance.mjs
 node tests/e2e/assistant.mjs
@@ -92,9 +101,10 @@ node tests/e2e/layout.mjs --immediate-quit
 
 - `npm run build` 包含类型检查，并生成 `out/`。可用 `npm start` 启动该构建。
 - `npm run test:e2e` 默认重新构建，缺少测试书时自动生成。使用 `--no-build` 时需先准备好最新的 `out/`。可用 `npm run fixtures` 主动重新生成测试书。
+- `npm run test:kindle` 使用[五本原创 Kindle 样书](tests/fixtures/README.md)逐本验证编辑、排版、PDF 实际字号、目录跳转和重启后恢复草稿。可加 `-- --exe=release/win-unpacked/TypePage.exe` 运行 Windows 打包版。开发时如需重新生成样书，可安装 Calibre 后运行 `npm run fixtures:kindle`。
 - 编辑和外观测试分别检查正文、封面与导出流程，以及主题和多语言。端到端测试需要图形桌面环境，生成的报告、截图或 PDF 位于 `tests/e2e/artifacts/`，可能包含测试书的内容。
 - `node tests/e2e/assistant.mjs` 使用临时密钥和模拟响应，全程不调用真实服务。加上 `--exe=release/win-unpacked/TypePage.exe` 可验证 Windows 打包版。
-- 使用 `node tests/e2e/real.mjs "path/to/book.epub"` 验证真实英文 EPUB 的字体、字号和分页。将示例路径替换为本地文件，可传入多个文件。该脚本使用 Georgia 和 Arial 字体。
+- 使用 `node tests/e2e/real.mjs "path/to/book.epub"` 验证英文 EPUB、MOBI 或 AZW3 的字体、字号和分页。将示例路径替换为本地文件，可传入多个文件。该脚本使用 Georgia 和 Arial 字体。
 
 ### 分平台打包
 
@@ -103,6 +113,6 @@ node tests/e2e/layout.mjs --immediate-quit
 | Windows | `npm run build:win` | x64 NSIS 安装程序 |
 | macOS | `npm run build:mac` | Apple Silicon 与 Intel 的 DMG |
 
-产物写入 `release/`。完成本机打包后，运行 `npm run test:packaged` 检查解包版应用与示例书。也可用 `npm run test:packaged -- "path/to/books"` 递归验证目录下 EPUB 的解析，对其中第一本额外检查 PDF 导出。
+产物写入 `release/`。完成本机打包后，运行 `npm run test:packaged` 检查解包版应用与示例书。也可用 `npm run test:packaged -- "path/to/books"` 递归验证目录下 EPUB、MOBI 和 AZW3 的解析，对其中第一本额外检查 PDF 导出。
 
 打包配置见 [electron-builder.yml](electron-builder.yml)。实际平台验证、签名和公证状态请查阅[验收记录](docs/ACCEPTANCE.md)。

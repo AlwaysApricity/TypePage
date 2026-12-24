@@ -8,11 +8,11 @@
 | macOS Apple Silicon | 已配置 arm64 DMG，未构建 | 未实测 | 未签名、未公证 |
 | macOS Intel | 已配置 x64 DMG，未构建 | 未实测 | 未签名、未公证 |
 
-Windows 安装包在 `release/TypePage-0.1.0-win-x64.exe`，本次文件大小 127,262,943 字节，SHA-256 为 `80c6f153d52e4d72026007eced2cb4f91517396d1f1319bf631eaaf64433e868`。安装包内主程序、app.asar、图标与示例书均与解包版逐字节一致。未在用户系统上执行安装、卸载或更改快捷方式。直接运行 `release/win-unpacked/TypePage.exe` 时需保留整个目录。
+Windows 安装包在 `release/TypePage-0.1.0-win-x64.exe`，本次文件大小 127,270,258 字节，SHA-256 为 `63c18db56f3d667704b3f0393f8f0552d6f95b4b7889fbec98bdd26341c07b63`。安装包内主程序、app.asar、图标与示例书均与解包版逐字节一致。未在用户系统上执行安装、卸载或更改快捷方式。直接运行 `release/win-unpacked/TypePage.exe` 时需保留整个目录。
 
 ## 实际结果
 
-- 类型检查、构建及 8 个测试文件中的 166 项单元测试通过。主流程 44/44，通过后没有未处理的页面异常或意外网络请求。
+- 类型检查、构建及 12 个测试文件中的 234 项单元测试通过。主流程 45/45，通过后没有未处理的页面异常或意外网络请求。
 - [内置 EPUB](../resources/sample/typepage-sample.epub) 含 4 章、层级目录、引用、行内字号和位于不同目录的同名插图。预览可按目录和页码跳转，按关键字搜索定位当前章，图片面板能列出封面与插图。更改正文时保留出版方的章节名。
 - UTF-8 和 GB18030 中文 TXT、中文路径、无标题文本、空行和含多种文字的长段落可读取。故意设置缺失字体后出现提示，可以恢复默认。损坏文件、加密书和固定版式文件给出错误信息。带脚本的测试书未执行外来脚本，未加载远程资源。
 - [样书 PDF](sample.pdf) 为 A5、12 pt、14 页，改成 A4 后为 9 页，页面实际为 595.28 × 841.89 pt。第 9 页可以提取第三章的中文正文和“穿针引线的装订”。重新排版会重置页数及章节映射，检查保存前后的书籍、版本与校验值。取消保存保留当前版式。之前记录的意外覆盖触发来源未能独立复现，回归测试逐次限定保存目标，并检查换书后已导出文件的字节保持不变。
@@ -22,18 +22,31 @@ Windows 安装包在 `release/TypePage-0.1.0-win-x64.exe`，本次文件大小 1
 - 四种语言各自通过 1360 × 800 浅色、1024 × 700 深色的界面和菜单测试，检查控件溢出及顶栏重叠。另测了 6 种主题色和跟随系统。
 - AI 助手在 Windows 解包版使用虚构密钥和模拟响应，9 项检查通过。验证对话请求格式、正文实际 CSS、批量应用后一次撤销与重做、连续追问、拒绝越界与越权字段、取消、敏感字段隔离，以及系统加密存取与清除。没有向 DeepSeek 发出真实请求，线上账户、费用、网络可达性和模型回答质量未实测。
 
+## MOBI 和 AZW3
+
+Windows 打包版在项目外的隔离副本中依次读取[五份原创样书](../tests/fixtures/README.md)，均取得正文、章节和封面，零警告。再用打包版逐本完成以下操作。
+
+- 打开旧版 MOBI、带独立封面的 MOBI、MOBI 6 + KF8 合订版、SVG 流和 JPEG 资源两种 AZW3。每本均识别出 4 章、8 个小节、1 张封面及 4 张插图。点击第三章跳转成功。
+- 搜索四章正文，编辑第一章，改为统一排版、正文 16 pt，立即导出。五份文件均为 17 页，预览和导出页数一致。每本都能提取到新增文字，四个章首短语按顺序各出现一次，确认合订版未重复输出两套正文。
+- 直接测量 PDF 中文文字对象，每本有 2,672 个汉字的高度在 16 ± 0.2 pt 范围内。带图注的满宽图片曾导致整本书缩印到约 14.58 pt，现已取消以图片开头的段落的首行缩进。
+- 重启后从最近打开恢复编辑草稿。尝试打开截断文件后原书仍可用，五本源文件在测试前后逐字节一致。见 [AZW3 导出界面](screenshots/kindle.png)。
+
+五份测试输入均由 Calibre 在本机从原创 EPUB 生成。HUFF/CDIC 另用测试代码重新编码样书正文，验证解压字节、章节、元数据和目录一致性，未验证第三方原生 HUFF 图书。受 DRM 保护、固定版式或损坏的 Kindle 文件由测试数据验证拒绝路径。客户端不依赖 Calibre。
+
 ## 用户提供的书库
 
 在项目外的独立客户端副本中批量打开 566 本 EPUB。全部读到章节、正文和封面，解析警告 0、失败 0。完整导出另行抽测，未逐页审阅全部书籍。示例书和 London 均预览并导出 14 页。
 
 在下列 4 本书上，对齐预览页数并读取 PDF 文本绘制对象，分别核对实际字体、字号和重排前后英文字母数量。两次导出均保持源文件不变。书库文件和导出的用户书籍未纳入 Git。
 
-| 书籍 | Georgia 12 pt | Arial 18 pt | 两版英文字母数 |
+本机书库没有现成的 Kindle 文件，因此另用 Calibre 从这四本 EPUB 生成测试副本，在 Windows 打包版重复两次排版。下表的 PDF 页数及英文字母数与对应 EPUB 测试结果一致。
+
+| 书籍与 Kindle 测试格式 | Georgia 12 pt | Arial 18 pt | 两版英文字母数 |
 | --- | ---: | ---: | ---: |
-| All about Desert Life | 13 页 | 26 页 | 7,335 |
-| Black Cat | 12 页 | 23 页 | 9,114 |
-| Dinosaurs | 58 页 | 115 页 | 45,251 |
-| The Eyes of Darkness | 489 页 | 1,014 页 | 386,730 |
+| All about Desert Life · 合订 MOBI | 13 页 | 26 页 | 7,335 |
+| Black Cat · MOBI 6 | 12 页 | 23 页 | 9,114 |
+| Dinosaurs · AZW3 | 58 页 | 115 页 | 45,251 |
+| The Eyes of Darkness · AZW3 | 489 页 | 1,014 页 | 386,730 |
 
 ## 复现
 
@@ -45,6 +58,8 @@ npm run build:win
 npm run test:e2e -- --no-build
 npm run test:packaged -- "D:\english-e-reader"
 $exe = "--exe=release/win-unpacked/TypePage.exe"
+npm run test:packaged -- tests/fixtures/kindle
+node tests/e2e/kindle.mjs $exe
 node tests/e2e/appearance.mjs $exe
 node tests/e2e/edit.mjs $exe
 node tests/e2e/compatibility.mjs $exe
@@ -52,6 +67,22 @@ node tests/e2e/layout.mjs --immediate-quit $exe
 node tests/e2e/assistant.mjs $exe
 $files = @(Get-ChildItem -LiteralPath 'D:\english-e-reader' -Recurse -File -Filter '*.epub' | Where-Object { $_.BaseName -in 'All about Desert Life','Black Cat','Dinosaurs','The Eyes of Darkness' } | Select-Object -ExpandProperty FullName)
 node tests/e2e/real.mjs @files $exe
+
+# 可选。用本机 Calibre 制作英文测试副本，在本机临时目录验证
+$convert = 'C:\Program Files\Calibre Zen\ebook-convert.exe'
+$work = New-Item -ItemType Directory -Path (Join-Path $env:TEMP ([guid]::NewGuid().ToString()))
+$copies = foreach ($file in $files) {
+  $name = [IO.Path]::GetFileNameWithoutExtension($file)
+  $ext = if ($name -in 'All about Desert Life','Black Cat') { 'mobi' } else { 'azw3' }
+  $target = Join-Path $work.FullName "$name.$ext"
+  $options = @()
+  if ($name -eq 'All about Desert Life') { $options = @('--mobi-file-type=both') }
+  if ($name -eq 'Black Cat') { $options = @('--mobi-file-type=old') }
+  & $convert $file $target @options | Out-Host
+  if ($LASTEXITCODE -ne 0) { throw "转换失败 $name" }
+  $target
+}
+node tests/e2e/real.mjs @copies $exe
 ```
 
 ### macOS 待验步骤
@@ -63,6 +94,7 @@ npm ci
 npm test
 npm run build:mac
 npm run test:packaged
+npm run test:packaged -- tests/fixtures/kindle
 ```
 
 再挂载对应 DMG，检查应用图标、菜单、⌘ 快捷键、字体选择、Retina 缩放、关闭窗口后从 Dock 重开及导出 PDF。公开分发前另行配置 Developer ID 和公证。
