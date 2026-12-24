@@ -144,6 +144,16 @@ try {
   await role('checkbox', 'MOBI').waitFor()
   await snap('formats')
   await page.keyboard.press('Escape')
+  await button('预览「sample.azw3」').click()
+  const viewer = page.getByTestId('batch-pdf-viewer')
+  for (const lang of ['en','ja','zh-TW','zh-CN']) {
+    await locale(lang)
+    await viewer.locator('canvas[data-page="2"][data-rendered="true"]').waitFor()
+    await check('preview-' + lang, [[740,500],[899,560],[900,600],[1360,820],[1920,650],[768,1024],[740,500]])
+    assert.equal(await viewer.getAttribute('data-page'), '2')
+    assert.equal(await viewer.evaluate(el => el.scrollWidth <= el.clientWidth + 1), true)
+  }
+  await button('返回队列').click()
   await button('返回工作台').click()
   await button('导出 PDF').waitFor()
   console.log('Checked', checks, 'layouts. Issues', issues.length)

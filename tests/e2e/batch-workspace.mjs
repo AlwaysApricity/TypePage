@@ -94,6 +94,27 @@ try {
       await rows.first().waitFor()
       console.log('PASS 格式筛选', keep, expected, '本')
     }
+    if (args.includes('--preview')) {
+      const n = Number((await page.locator('footer').innerText()).match(/\/\s*(\d+)/)?.[1])
+      const target = (n - 1) * 66
+      await list.evaluate((el, pos) => { el.scrollTop = pos }, target)
+      await page.waitForFunction(count => document.querySelector('[data-testid=batch-row]:last-child > span')?.textContent === String(count), n)
+      await rows.last().getByRole('button', { name: /^预览「/ }).click()
+      const current = page.getByTestId('batch-pdf-viewer')
+      await current.locator('canvas[data-rendered="true"][data-page="2"]').waitFor({ timeout: 90000 })
+      assert.ok((await btn('选择预览书籍').innerText()).includes(n + ' / ' + n))
+      await btn('选择预览书籍').click()
+      const selected = page.locator('button[aria-current=true]')
+      await selected.waitFor()
+      assert.ok(await selected.evaluate(el => el.getBoundingClientRect().bottom <= window.innerHeight))
+      await page.keyboard.press('Escape')
+      await btn('返回队列').click()
+      await page.waitForFunction(count => document.querySelector('[data-testid=batch-row]:last-child > span')?.textContent === String(count), n)
+      const last = await rows.last().boundingBox()
+      assert.ok(last && last.y + last.height <= (await list.boundingBox()).y + (await list.boundingBox()).height + 1)
+      assert.equal((await readdir(save)).length, 2)
+      console.log('PASS 队尾书籍试排、切换列表定位和返回时保留位置')
+    }
   }
   await page.setViewportSize({ width: 900, height: 640 })
   const appearance = page.getByTestId('appearance')

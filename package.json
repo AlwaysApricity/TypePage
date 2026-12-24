@@ -17,6 +17,7 @@
     "test:e2e": "node tests/e2e/run.mjs",
     "test:resize": "node tests/e2e/resize.mjs",
     "test:batch": "node tests/e2e/batch.mjs",
+    "test:batch-preview": "node tests/e2e/batch-preview.mjs",
     "test:kindle": "node tests/e2e/kindle.mjs",
     "test:packaged": "node tests/e2e/packaged.mjs",
     "fixtures": "node scripts/make-fixtures.mjs",
