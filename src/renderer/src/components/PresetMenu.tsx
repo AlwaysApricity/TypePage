@@ -3,18 +3,19 @@ import { t } from '@shared/i18n'
 import { BookMarked, Check, ChevronDown, Pencil, Plus, RotateCcw, Trash2 } from 'lucide-react'
 import { cn } from '../lib/cn'
 import { useAppStore } from '../store/app'
+import { useLayoutSettings } from '../store/batch-settings'
 import { Button, Input } from './ui/primitives'
 import { Popover, PopoverContent, PopoverTrigger } from './ui/overlays'
 
 /** 排版模板选择：四套内置模板 + 自定义模板，可保存、重命名、删除，并恢复默认设置 */
-export function PresetMenu(): React.JSX.Element {
+export function PresetMenu({ compact = false }: { compact?: boolean }): React.JSX.Element {
   const presets = useAppStore((s) => s.presets)
-  const activeId = useAppStore((s) => s.activePresetId)
-  const applyPreset = useAppStore((s) => s.applyPreset)
-  const savePreset = useAppStore((s) => s.savePreset)
+  const activeId = useLayoutSettings((s) => s.activePresetId)
+  const applyPreset = useLayoutSettings((s) => s.applyPreset)
+  const savePreset = useLayoutSettings((s) => s.savePreset)
   const renamePreset = useAppStore((s) => s.renamePreset)
-  const deletePreset = useAppStore((s) => s.deletePreset)
-  const resetAll = useAppStore((s) => s.resetAll)
+  const deletePreset = useLayoutSettings((s) => s.deletePreset)
+  const resetAll = useLayoutSettings((s) => s.resetAll)
   const [open, setOpen] = React.useState(false)
   const [naming, setNaming] = React.useState(false)
   const [name, setName] = React.useState('')
@@ -41,17 +42,19 @@ export function PresetMenu(): React.JSX.Element {
       }}
     >
       <PopoverTrigger asChild>
-        <Button variant="secondary" size="md" aria-label={t('选择排版模板')} className="min-w-[132px] justify-between font-normal">
+        <Button variant={compact ? 'ghost' : 'secondary'} size={compact ? 'icon' : 'md'}
+          aria-label={t('选择排版模板')} title={compact ? t('选择排版模板') : undefined}
+          className={compact ? 'shrink-0' : 'min-w-[132px] justify-between font-normal'}>
           <span className="flex items-center gap-1.5">
-            <BookMarked className="h-[17px] w-[17px] text-ink-2" />
-            <span className="max-w-[120px] truncate">{active ? (active.builtin ? t(active.name) : active.name) : t('排版模板')}</span>
+            <BookMarked className={cn('h-[17px] w-[17px]', !compact && 'text-ink-2')} />
+            {!compact && <span className="max-w-[120px] truncate">{active ? (active.builtin ? t(active.name) : active.name) : t('排版模板')}</span>}
           </span>
-          <ChevronDown className="h-4 w-4 text-ink-2" />
+          {!compact && <ChevronDown className="h-4 w-4 text-ink-2" />}
         </Button>
       </PopoverTrigger>
       <PopoverContent className="w-[324px] p-2">
         <div className="px-2 pb-1 pt-0.5 text-xs text-ink-2">{t('模板会同时设置纸张、字体、字号、行距和页边距。')}</div>
-        <div className="max-h-[300px] overflow-y-auto" role="listbox" aria-label={t('排版模板')}>
+        <div className="max-h-[min(300px,calc(100vh-204px))] overflow-y-auto" role="listbox" aria-label={t('排版模板')}>
           {presets.map((preset) => {
             const selected = preset.id === activeId
             if (renamingId === preset.id) {

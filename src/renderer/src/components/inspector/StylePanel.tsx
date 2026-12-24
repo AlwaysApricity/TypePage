@@ -2,16 +2,16 @@ import * as React from 'react'
 import { t } from '@shared/i18n'
 import { RANGES } from '@shared/constants'
 import { RotateCcw } from 'lucide-react'
-import { useAppStore } from '../../store/app'
+import { useLayoutSettings } from '../../store/batch-settings'
 import { NumberField } from '../ui/number-field'
 import { Button, GroupTitle, Row, Segmented, Switch } from '../ui/primitives'
 
 /** 样式：排版策略、每章另起一页、图片、封面 */
 export function StylePanel(): React.JSX.Element {
-  const style = useAppStore((s) => s.settings.values.style)
-  const setSetting = useAppStore((s) => s.setSetting)
-  const seal = useAppStore((s) => s.seal)
-  const resetAll = useAppStore((s) => s.resetAll)
+  const style = useLayoutSettings((s) => s.settings.values.style)
+  const setSetting = useLayoutSettings((s) => s.setSetting)
+  const seal = useLayoutSettings((s) => s.seal)
+  const resetAll = useLayoutSettings((s) => s.resetAll)
   const strategies = [
     { value: 'keep', label: t('保留原书样式') },
     { value: 'unify', label: t('统一排版') }

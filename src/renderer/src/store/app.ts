@@ -2,7 +2,8 @@ import { create } from 'zustand'
 import { t } from '@shared/i18n'
 import { LIMITS, LONG_BOOK_WORDS, TYPESET_DEBOUNCE_MS } from '@shared/constants'
 import { formatFromFileName } from '@shared/formats'
-import type { PersistedState } from '@shared/ipc'
+import { useBatch } from './batch'
+import type { OpenDialogResult, PersistedState } from '@shared/ipc'
 import { BUILTIN_PRESETS, DEFAULT_SETTINGS, PRESET_EXPLICIT_PATHS, makeSettingsState } from '@shared/settings/defaults'
 import { createHistory, pushChange, redo, sealHistory, undo, type HistoryState } from '@shared/settings/history'
 import { addExplicit, getByPath, mergeExplicit, sameSettings, setByPath } from '@shared/settings/paths'
@@ -129,7 +130,7 @@ export interface AppState {
   resetSetting(path: string): void
   resetAll(): void
   applyPreset(id: string): void
-  savePreset(name: string): void
+  savePreset(name: string, source?: SettingsState): string
   renamePreset(id: string, name: string): void
   deletePreset(id: string): void
   undo(): void
@@ -191,7 +192,7 @@ const notices: [RegExp, string][] = [
   [/^页面就绪检查出现异常：(.+)$/, '页面就绪检查出现异常：{0}']
 ]
 
-function localizedMessage(message: string): string {
+export function localizedMessage(message: string): string {
   const font = /^「([^」]+)」的字体 (.+) 未生效：/.exec(message)
   if (font) return t('「{0}」的字体 {1} 未生效：可能未安装，或被原书样式覆盖。可在「样式」里切换为「统一排版」。', t(font[1]!), font[2]!)
   for (const [pattern, key] of notices) {
@@ -201,7 +202,7 @@ function localizedMessage(message: string): string {
   return t(message)
 }
 
-function errorMessage(error: unknown): string {
+export function errorMessage(error: unknown): string {
   return localizedMessage(error instanceof Error ? error.message : String(error))
 }
 
@@ -214,7 +215,7 @@ function baseName(filePath: string): string {
 }
 
 /** 把未安装的字体换成可用的替代字体；找不到替代时保持原样，由界面提示 */
-function withAvailableFonts(settings: SettingsState, fonts: readonly FontInfo[]): SettingsState {
+export function withAvailableFonts(settings: SettingsState, fonts: readonly FontInfo[]): SettingsState {
   if (fonts.length === 0) return settings
   let values = settings.values
   let changed = false
@@ -232,7 +233,7 @@ function withAvailableFonts(settings: SettingsState, fonts: readonly FontInfo[])
   return changed ? { values, explicit: settings.explicit } : settings
 }
 
-function matchPreset(values: SettingsState['values'], presets: readonly Preset[]): string | null {
+export function matchPreset(values: SettingsState['values'], presets: readonly Preset[]): string | null {
   const target = stableValues(values)
   return presets.find((preset) => stableValues(preset.settings) === target)?.id ?? null
 }
@@ -403,12 +404,13 @@ export const useAppStore = create<AppState>()((set, get) => {
     persistSoon()
   }
 
-  const runOpen = async (open: () => Promise<BookSummary | { canceled: boolean; summary?: BookSummary }>): Promise<void> => {
+  const runOpen = async (open: () => Promise<BookSummary | OpenDialogResult>): Promise<void> => {
     if (get().opening || document.querySelector('[role="dialog"]')) return
     set({ opening: { message: '正在打开…' } })
     try {
       const result = await open()
       if ('canceled' in result) {
+        if (result.selection) useBatch.getState().show(result.selection)
         if (result.canceled || !result.summary) {
           set({ opening: null })
           return
@@ -698,8 +700,9 @@ export const useAppStore = create<AppState>()((set, get) => {
       get().toast('info', t('已应用模板「{0}」', preset.builtin ? t(preset.name) : preset.name))
     },
 
-    savePreset(name) {
-      const { settings, presets } = get()
+    savePreset(name, source) {
+      const { presets, activePresetId } = get()
+      const settings = source ?? get().settings
       const trimmed = name.trim().slice(0, 40) || t('未命名模板')
       const preset: Preset = {
         id: `user-${crypto.randomUUID()}`,
@@ -708,9 +711,11 @@ export const useAppStore = create<AppState>()((set, get) => {
         settings: structuredClone(settings.values),
         explicit: [...settings.explicit]
       }
-      set({ presets: [...presets, preset], activePresetId: preset.id })
+      // 批量工作区共享模板库，保存时保留单书的当前模板。
+      set({ presets: [...presets, preset], activePresetId: source ? activePresetId : preset.id })
       persistSoon()
       get().toast('success', t('已保存模板「{0}」', trimmed))
+      return preset.id
     },
 
     renamePreset(id, name) {
@@ -920,6 +925,9 @@ export const useAppStore = create<AppState>()((set, get) => {
       if (document.querySelector('[role="dialog"]')) return
       const state = get()
       switch (action) {
+        case 'batch':
+          if (!state.opening && !state.exporting) useBatch.getState().show()
+          break
         case 'open':
           void state.openDialog()
           break

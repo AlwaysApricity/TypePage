@@ -1,7 +1,8 @@
 import * as React from 'react'
 import { t } from '@shared/i18n'
 import { cn } from '../../lib/cn'
-import { useAppStore, type InspectorTab } from '../../store/app'
+import type { InspectorTab } from '../../store/app'
+import { useLayoutSettings } from '../../store/batch-settings'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '../ui/select-tabs'
 import { PagePanel } from './PagePanel'
 import { StylePanel } from './StylePanel'
@@ -9,8 +10,8 @@ import { TextPanel } from './TextPanel'
 
 /** 右侧检查器：文字 / 页面 / 样式三个标签，长面板内部独立滚动 */
 export function Inspector({ variant }: { variant: 'docked' | 'drawer' }): React.JSX.Element {
-  const tab = useAppStore((s) => s.inspectorTab)
-  const setTab = useAppStore((s) => s.setInspectorTab)
+  const tab = useLayoutSettings((s) => s.inspectorTab)
+  const setTab = useLayoutSettings((s) => s.setInspectorTab)
 
   return (
     <aside

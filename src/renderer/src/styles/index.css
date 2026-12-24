@@ -56,6 +56,12 @@ footer .tp-icon { width: 28px; height: 26px; border-radius: 6px; }
   .tp-header .tp-segment { padding-inline: 8px; }
   .tp-header .tp-icon { width: 32px; }
 }
+/* 矮窗口保留队列的滚动空间和操作区，减小留白与空列表插图。 */
+@media (max-height: 630px) {
+  .tp-batch .tp-canvas { padding: 10px; }
+  .tp-batch footer, .tp-batch .tp-queue-controls { padding-block: 9px; }
+  .tp-batch-art { display: none; }
+}
 button { -webkit-app-region: no-drag; }
 /* A toolbar hint can sit above the first row of inspector controls. */
 [data-radix-popper-content-wrapper]:has([role="tooltip"]),

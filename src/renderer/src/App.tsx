@@ -3,6 +3,9 @@ import { getLocale, setLocale } from '@shared/i18n'
 import * as React from 'react'
 import * as TooltipPrimitive from '@radix-ui/react-tooltip'
 import { useAppearance } from './components/Appearance'
+import { BatchPage, handleBatchAction } from './components/BatchPage'
+import { useBatchSettings } from './store/batch-settings'
+import { useBatch } from './store/batch'
 import { AboutDialog } from './components/AboutDialog'
 import { OpeningOverlay } from './components/OpeningOverlay'
 import { StartPage } from './components/StartPage'
@@ -43,6 +46,7 @@ class ErrorBoundary extends React.Component<{ children: React.ReactNode }, { mes
 
 /** 整个窗口的拖放接收区：拖入电子书即打开，失败时保留当前书籍 */
 function Shell({ children }: { children: React.ReactNode }): React.JSX.Element {
+  const batch = useBatch(s => s.visible)
   const dropActive = useAppStore((s) => s.dropActive)
   const setDropActive = useAppStore((s) => s.setDropActive)
   const openDropped = useAppStore((s) => s.openDropped)
@@ -64,13 +68,20 @@ function Shell({ children }: { children: React.ReactNode }): React.JSX.Element {
         event.preventDefault()
         setDropActive(false)
         const files = Array.from(event.dataTransfer.files)
-        if (files.length > 0) void openDropped(files)
+        const state = useAppStore.getState()
+        if (!files.length || state.opening || state.exporting || document.querySelector('[role="dialog"]')) return
+        const folder = event.dataTransfer.items[0]?.webkitGetAsEntry?.()?.isDirectory
+        if (batch || folder || files.length > 1) {
+          const paths = files.map(file => window.typepage.getDroppedPath(file)).filter(Boolean)
+          if (paths.length) void useBatch.getState().pick(paths)
+          else state.toast('error', '无法读取拖入的路径，请使用“添加书籍”')
+        } else void openDropped(files)
       }}
     >
       {children}
       {dropActive ? (
         <div className="pointer-events-none absolute inset-2 z-30 flex items-center justify-center rounded-lg border-2 border-dashed border-brand bg-brand-soft/70">
-          <p className="text-sm font-medium text-brand">{t('松开鼠标，打开这本书')}</p>
+          <p className="text-sm font-medium text-brand">{t(batch ? '松开鼠标，添加到转换队列' : '松开鼠标，导入电子书')}</p>
         </div>
       ) : null}
     </div>
@@ -91,13 +102,21 @@ export function App(): React.JSX.Element {
   }, [locale])
   const initialized = useAppStore((s) => s.initialized)
   const book = useAppStore((s) => s.book)
+  const batch = useBatch(s => s.visible)
+
+  React.useEffect(() => useBatch.subscribe((state, previous) => {
+    if (state.visible && !previous.visible && !previous.rows.length) useBatchSettings.getState().enter()
+  }), [])
 
   React.useEffect(() => {
     void useAppStore.getState().init()
   }, [])
 
   React.useEffect(() => {
-    const offMenu = window.typepage.onMenuAction((action) => useAppStore.getState().handleMenuAction(action))
+    const offMenu = window.typepage.onMenuAction(action => {
+      if (useBatch.getState().visible) handleBatchAction(action)
+      else useAppStore.getState().handleMenuAction(action)
+    })
     const offProgress = window.typepage.onProgress((event) => useAppStore.getState().handleProgress(event))
     return () => {
       offMenu()
@@ -110,7 +129,7 @@ export function App(): React.JSX.Element {
       <TooltipPrimitive.Provider delayDuration={350}>
         <Shell key={locale}>
           {initialized ? (
-            book ? (
+            batch ? <BatchPage /> : book ? (
               <Workbench key={book.bookId} />
             ) : (
               <StartPage />

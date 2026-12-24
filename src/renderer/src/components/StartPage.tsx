@@ -1,9 +1,10 @@
 import * as React from 'react'
-import { BookOpen, FileDown, FileText, FolderOpen, ShieldCheck, X } from 'lucide-react'
+import { BookOpen, Layers3, FileDown, FileText, FolderOpen, ShieldCheck, X } from 'lucide-react'
 import appIcon from '../../../../resources/icon.svg'
 import { BOOK_FORMATS } from '@shared/formats'
 import { t } from '@shared/i18n'
 import { designedCover } from '@shared/typeset/cover'
+import { useBatch } from '../store/batch'
 import { useAppStore } from '../store/app'
 import { Appearance } from './Appearance'
 import { Button } from './ui/primitives'
@@ -15,7 +16,7 @@ function Books(): React.JSX.Element {
       <div style={{width: 390,height: 390}} className="absolute rounded-full border border-brand/20" />
       <div style={{width: 280,height: 280}} className="absolute rounded-full border border-brand/20" />
       {(['ink','linen','pine'] as const).map((coverTheme, i) => (
-        <div key={i} className="absolute h-[216px] w-[152px] overflow-hidden rounded-r-[6px] rounded-l-[3px]"
+        <div key={i} className="absolute h-[216px] w-[152px] overflow-hidden rounded-r-[6px] rounded-l-[3px] max-[830px]:[scale:.86]"
           style={{ transform: ['translate(54px,-7px) rotate(17deg)','translate(-53px,1px) rotate(-17deg)','translate(0,7px) rotate(-4deg)'][i],
             boxShadow: '3px 3px 0 #efeada, 4px 5px 0 #38322e, 0 14px 26px #18141040' }}>
           <div className="h-full" dangerouslySetInnerHTML={{__html: designedCover({title: ['VOLUME III','Volume II','The Art of Type'][i], author:'T Y P E P A G E', coverTheme})}} />
@@ -37,20 +38,25 @@ export function StartPage(): React.JSX.Element {
         </div>
         <Appearance />
       </div>
-      <div className="m-auto w-full max-w-[860px] px-6 pb-14">
+      <div className="m-auto w-full max-w-[860px] shrink-0 px-6 pb-14 [@media(max-height:580px)]:pb-6">
         <main className="grid grid-cols-[43%_57%] overflow-hidden rounded-2xl border border-line bg-toolbar shadow-paper">
           <Books />
-          <div className="px-10 py-10">
+          <div className="min-w-0 px-10 py-10 max-[830px]:px-6 [@media(max-height:580px)]:py-6">
             <h1 className="text-[38px] font-semibold leading-tight tracking-[-.055em]">TypePage</h1>
             <p className="mt-2 text-base leading-6 text-ink-2">{t('把电子书排成可打印、可搜索的 PDF')}</p>
             <div className="mt-7 flex flex-wrap gap-2">
               <Button variant="primary" size="md" onClick={() => void openDialog()}><FolderOpen size={17} />{t('打开电子书')}</Button>
-              <Button size="md" onClick={() => void openSample()}><BookOpen size={17} />{t('打开示例书')}</Button>
+              <Button size="md" onClick={() => useBatch.getState().show()}><Layers3 size={17} />{t('批量转换')}</Button>
             </div>
-            <div className="mt-6 border-t border-line pt-4 text-sm text-ink-2">
+            <div className="mt-5 border-t border-line pt-4 text-sm text-ink-2">
+              <div className="flex flex-wrap items-center justify-between gap-2">
               <p className="flex items-center gap-2">
                 <FileDown size={16} className="shrink-0 text-brand" />{t('拖入电子书，开始排版')}
               </p>
+              <Button variant="ghost" className="h-7 px-1.5 text-xs text-brand" onClick={() => void openSample()}>
+                <BookOpen size={15} />{t('打开示例书')}
+              </Button>
+              </div>
               <ul data-testid="supported-formats" aria-label={t('支持的格式')} className="mt-2.5 flex flex-wrap gap-1.5 pl-6">
                 {BOOK_FORMATS.map(format => (
                   <li key={format} className="rounded border border-line bg-canvas px-2 py-0.5 text-[11px] font-semibold tracking-wide">

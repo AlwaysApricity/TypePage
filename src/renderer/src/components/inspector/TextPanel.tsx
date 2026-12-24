@@ -7,6 +7,7 @@ import { AlignCenter, AlignJustify, AlignLeft, AlignRight } from 'lucide-react'
 import { cn } from '../../lib/cn'
 import { useUserFontFaces } from '../../lib/user-fonts'
 import { useAppStore } from '../../store/app'
+import { useLayoutSettings, useIsBatchLayout } from '../../store/batch-settings'
 import { FontPicker } from '../FontPicker'
 import { NumberField } from '../ui/number-field'
 import { GroupTitle, Row, Segmented, Switch } from '../ui/primitives'
@@ -16,7 +17,7 @@ type Role = 'body' | 'heading' | 'quote'
 
 /** 保留原书样式时，尚未被用户改过的属性不参与排版，界面里弱化显示 */
 function Inherited({ path, children }: { path: string; children: React.ReactNode }): React.JSX.Element {
-  const inherited = useAppStore((s) => s.settings.values.style.strategy === 'keep' && !s.settings.explicit.includes(path))
+  const inherited = useLayoutSettings((s) => s.settings.values.style.strategy === 'keep' && !s.settings.explicit.includes(path))
   return (
     <div className={cn(inherited && 'tp-inherited')} title={inherited ? t('沿用原书样式。调整后只覆盖这一项。') : undefined}>
       {children}
@@ -64,12 +65,13 @@ function TxtSource({ info, onReparse }: { info: TxtSourceInfo; onReparse: (optio
 
 /** 文字：正文、章标题、引用各自设置字体、字号、字重、斜体、对齐、行距、字距与段落留白 */
 export function TextPanel(): React.JSX.Element {
-  const book = useAppStore((s) => s.book)
-  const settings = useAppStore((s) => s.settings)
+  const batch = useIsBatchLayout()
+  const book = useAppStore((s) => batch ? null : s.book)
+  const settings = useLayoutSettings((s) => s.settings)
   const userFonts = useAppStore((s) => s.fonts.user)
-  const setSetting = useAppStore((s) => s.setSetting)
-  const resetSetting = useAppStore((s) => s.resetSetting)
-  const seal = useAppStore((s) => s.seal)
+  const setSetting = useLayoutSettings((s) => s.setSetting)
+  const resetSetting = useLayoutSettings((s) => s.resetSetting)
+  const seal = useLayoutSettings((s) => s.seal)
   const reparseTxt = useAppStore((s) => s.reparseTxt)
   const [role, setRole] = React.useState<Role>('body')
   useUserFontFaces(userFonts)

@@ -5,14 +5,14 @@ import { contentAreaError, pageGeometry } from '@shared/settings/validate'
 import type { RunningField } from '@shared/types'
 import { cn } from '../../lib/cn'
 import { formatNumber } from '../../lib/format'
-import { useAppStore } from '../../store/app'
+import { useLayoutSettings } from '../../store/batch-settings'
 import { NumberField } from '../ui/number-field'
 import { GroupTitle, Row, Segmented, Switch } from '../ui/primitives'
 import { Select } from '../ui/select-tabs'
 
 function RunningEditor({ kind, label }: { kind: 'header' | 'footer'; label: string }): React.JSX.Element {
-  const line = useAppStore((s) => s.settings.values.running[kind])
-  const setSetting = useAppStore((s) => s.setSetting)
+  const line = useLayoutSettings((s) => s.settings.values.running[kind])
+  const setSetting = useLayoutSettings((s) => s.setSetting)
   const base = `running.${kind}`
   const fieldOptions: Array<{ value: RunningField; label: string }> = [
     { value: 'title', label: t('书名') },
@@ -73,11 +73,11 @@ function RunningEditor({ kind, label }: { kind: 'header' | 'footer'; label: stri
 
 /** 页面：纸张、方向、自定义尺寸、页边距、装订留白、页眉页脚 */
 export function PagePanel(): React.JSX.Element {
-  const page = useAppStore((s) => s.settings.values.page)
-  const setSetting = useAppStore((s) => s.setSetting)
-  const setSettings = useAppStore((s) => s.setSettings)
-  const setMargins = useAppStore((s) => s.setMargins)
-  const seal = useAppStore((s) => s.seal)
+  const page = useLayoutSettings((s) => s.settings.values.page)
+  const setSetting = useLayoutSettings((s) => s.setSetting)
+  const setSettings = useLayoutSettings((s) => s.setSettings)
+  const setMargins = useLayoutSettings((s) => s.setMargins)
+  const seal = useLayoutSettings((s) => s.seal)
 
   const geometry = pageGeometry(page)
   const areaError = contentAreaError(page)

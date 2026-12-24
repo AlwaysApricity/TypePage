@@ -1,9 +1,10 @@
 import { t } from '@shared/i18n'
 import * as React from 'react'
 import icon from '../../../../resources/icon.svg'
-import { ArrowLeft, BookImage, BookOpenText, FileText, PenLine, FileDown, FolderOpen, Redo2, SlidersHorizontal, Undo2 } from 'lucide-react'
+import { ArrowLeft, Layers3, BookImage, BookOpenText, FileText, PenLine, FileDown, FolderOpen, Redo2, SlidersHorizontal, Undo2 } from 'lucide-react'
 import { truncateMiddle } from '@shared/util/text'
 import { shortcut } from '../lib/shortcut'
+import { useBatch } from '../store/batch'
 import { useAppStore } from '../store/app'
 import { Appearance } from './Appearance'
 import { PresetMenu } from './PresetMenu'
@@ -44,7 +45,7 @@ export function Toolbar({
     <header className="tp-header grid h-[62px] shrink-0 grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-2 border-b border-line bg-toolbar px-3">
       <div className="flex min-w-0 items-center gap-1">
         <IconButton label={t('回到首页')} onClick={() => void useAppStore.getState().closeBook()}><ArrowLeft size={18} /></IconButton>
-        <img src={icon} className="mx-1 h-8 w-8" alt="TypePage" />
+        <img src={icon} className="mx-1 hidden h-8 w-8 min-[840px]:block" alt="TypePage" />
         <Tip label={fullTitle} side="bottom">
           <div className="mr-2 min-w-0 flex-1">
             <span data-testid="book-title" className="block truncate text-base font-semibold text-ink">
@@ -60,6 +61,7 @@ export function Toolbar({
             <FolderOpen className={ICON} />
           </Button>
         </Tip>
+        <IconButton label={t('批量转换')} disabled={exporting} onClick={() => useBatch.getState().show()}><Layers3 className={ICON}/></IconButton>
         <div className="mx-1 h-4 w-px shrink-0 bg-line" />
         <IconButton label={t('撤销')} shortcut={shortcut('Z')} disabled={!canUndo} disabledReason={t('没有可撤销的操作')} onClick={undo}>
           <Undo2 className={ICON} />
@@ -74,8 +76,8 @@ export function Toolbar({
         value={mode}
         onChange={setMode}
         options={[
-          { value: 'quick', label: <span className="flex items-center justify-center gap-1.5"><BookOpenText size={15}/>{t('快速预览')}</span>, title: t('快速预览') + ' (' + shortcut('1') + ')' },
-          { value: 'pdf', label: <span className="flex items-center justify-center gap-1.5"><FileText size={15}/>{t('PDF 预览')}</span>, title: t('PDF 预览') + ' (' + shortcut('2') + ')' }
+          { value: 'quick', label: <span className="flex items-center justify-center gap-1.5"><BookOpenText size={16}/><span className="hidden min-[960px]:inline">{t('快速预览')}</span></span>, title: t('快速预览') + ' (' + shortcut('1') + ')' },
+          { value: 'pdf', label: <span className="flex items-center justify-center gap-1.5"><FileText size={16}/><span className="hidden min-[960px]:inline">{t('PDF 预览')}</span></span>, title: t('PDF 预览') + ' (' + shortcut('2') + ')' }
         ]}
       />
 
@@ -91,7 +93,7 @@ export function Toolbar({
           </IconButton>
         ) : null}
         <span className="mx-1 h-5 w-px shrink-0 bg-line" />
-        {!compact ? <PresetMenu /> : null}
+        <PresetMenu compact={compact} />
         <Button
           variant="primary"
           size="md"
