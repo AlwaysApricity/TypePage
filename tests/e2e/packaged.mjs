@@ -17,10 +17,10 @@ const input = process.argv[2] && path.resolve(process.argv[2])
 let corpus = []
 if (input && (await stat(input)).isDirectory()) {
   corpus = (await readdir(input, { recursive: true, withFileTypes: true }))
-    .filter((item) => item.isFile() && /\.epub$/i.test(item.name))
+    .filter((item) => item.isFile() && /\.(epub|mobi|azw3)$/i.test(item.name))
     .map((item) => path.join(item.parentPath, item.name))
     .sort()
-  assert.ok(corpus.length, '指定目录下没有 EPUB')
+  assert.ok(corpus.length, '指定目录下没有支持的电子书')
 }
 const extraBook = corpus[0] ?? input
 const work = await mkdtemp(path.join(tmpdir(), 'typepage-package-'))
@@ -49,7 +49,7 @@ async function verifyCorpus() {
     }
     return counts
   }, corpus)
-  console.log('EPUB import', result)
+  console.log('Book import', result)
   assert.equal(result.failures.length, 0)
   assert.equal(result.chapters, corpus.length)
 }
@@ -84,17 +84,16 @@ try {
   if (corpus.length) await verifyCorpus()
   await page.getByRole('button', { name: '打开示例书' }).click()
   await page.getByTestId('book-title').waitFor()
-  const originalTitle = await page.getByTestId('book-title').innerText()
   await verifyPdf('sample')
   if (extraBook) {
     await app.evaluate(({ dialog }, target) => {
       dialog.showOpenDialog = async () => ({ canceled: false, filePaths: [target] })
     }, extraBook)
+    // 同一本书的 EPUB 和 Kindle 版可共享标题。先关闭示例书，确保等待的是新文件。
+    await page.getByRole('button', { name: '回到首页' }).click()
+    await page.getByTestId('book-title').waitFor({ state: 'detached' })
     await page.getByRole('button', { name: '打开电子书' }).click()
-    await page.waitForFunction((title) => {
-      const next = document.querySelector('[data-testid="book-title"]')?.textContent
-      return next && next !== title
-    }, originalTitle)
+    await page.getByTestId('book-title').waitFor()
     await verifyPdf('external')
   }
 } catch (error) {

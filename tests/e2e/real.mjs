@@ -1,4 +1,4 @@
-// 运行 npm run build 后，以一个或多个英文 EPUB 的本地路径为参数。
+// 运行 npm run build 后，以一个或多个英文电子书 的本地路径为参数。
 // node tests/e2e/real.mjs "path/to/book.epub" [--exe="path/to/TypePage.exe"]
 import assert from 'node:assert/strict'
 import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
@@ -9,11 +9,11 @@ import { _electron as electron } from 'playwright-core'
 import { getDocument } from 'pdfjs-dist/legacy/build/pdf.mjs'
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..')
-const artifacts = path.join(root, 'tests/e2e/artifacts/real')
 const args = process.argv.slice(2)
 const exe = args.find((arg) => arg.startsWith('--exe='))?.slice(6)
 const books = args.filter((arg) => !arg.startsWith('--')).map((arg) => path.resolve(arg))
-assert.ok(books.length, '请指定至少一本含英文正文的 EPUB 文件')
+assert.ok(books.length, '请指定至少一本含英文正文的书籍')
+const artifacts = path.join(root, 'tests/e2e/artifacts', books.some(file => /\.(mobi|azw3)$/i.test(file)) ? 'real-kindle' : 'real')
 await mkdir(artifacts, { recursive: true })
 
 // 从每个文本对象提取字体和点数，按实际排出的英文字母数统计。

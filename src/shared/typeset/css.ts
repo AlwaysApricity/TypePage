@@ -137,6 +137,8 @@ function staticRules(values: SettingsState['values'], input: StyleInput): string
     `.tp-ch{display:block;margin:0;padding:0;line-break:strict;overflow-wrap:anywhere;text-autospace:normal;text-spacing-trim:space-first;orphans:2;widows:2;-webkit-text-size-adjust:none}`,
     `.tp-ch p{text-justify:auto}`,
     `.tp-ch img{max-width:100% !important;height:auto !important}`,
+    // 以插图开头的段落可能还含图注。首行缩进加满宽图片会触发 Chromium 整本缩印。
+    `.tp-ch p:has(> img:first-child){text-indent:0!important}`,
     `.tp-ch figure,.tp-ch .tp-figure{margin:1em 0;break-inside:avoid;page-break-inside:avoid;text-align:center}`,
     `.tp-ch figcaption{margin-top:.4em;font-size:.9em;color:${INK_2};text-align:center;text-indent:0}`,
     `.tp-ch a{color:inherit;text-decoration:underline;text-decoration-thickness:.5px;text-underline-offset:.15em;overflow-wrap:anywhere}`,
