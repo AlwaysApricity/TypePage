@@ -4,17 +4,35 @@ TypePage 在本机打开 EPUB、MOBI、AZW3 和 TXT，支持修改章节正文�
 
 ![TypePage 工作台](docs/screenshots/workbench.png)
 
-[启动页](docs/screenshots/start.png) · [源码与预览](docs/screenshots/source.png) · [封面设计](docs/screenshots/cover.png) · [AI 排版示例](docs/screenshots/assistant.png) · [PDF 预览](docs/screenshots/pdf.png) · [导出样本](docs/edited-sample.pdf)
+[启动页](docs/screenshots/start.png) · [批量转换](docs/screenshots/batch.png) · [源码与预览](docs/screenshots/source.png) · [封面设计](docs/screenshots/cover.png) · [AI 排版示例](docs/screenshots/assistant.png) · [PDF 预览](docs/screenshots/pdf.png) · [导出样本](docs/edited-sample.pdf)
 
 ## 第一次导出
 
 1. 在首页点击 **打开示例书**，或把自己的 EPUB、MOBI、AZW3 或 TXT 文件拖入窗口。
 2. 在左栏选择章节。用 **全书搜索** 查找正文，用 **图片资源** 浏览插图和定位所属章节。
 3. 在 **样式** 中选择 **统一排版**，然后去 **文字 → 正文** 调整字体和字号。排英文书时请改 **西文** 字体。正文、章标题和引用各有独立设置。
-4. 在 **页面** 中选择 A4、A5、B5 或自定义纸张，设置方向、页边距、装订留白和页眉页脚。要复用这套设置，请在工具栏的排版模板菜单里选择 **保存当前为模板**。窗口较窄时可拉宽窗口显示菜单。
+4. 在 **页面** 中选择 A4、A5、B5 或自定义纸张，设置方向、页边距、装订留白和页眉页脚。要复用这套设置，请在工具栏的排版模板菜单里选择 **保存当前为模板**。窄窗口中，点击工具栏上的书签图标也可以选择模板。
 5. 切换到 **PDF 预览**，核对封面、分页、插图与总页数，再点击 **导出 PDF** 选择保存位置。导出时会等待最新排版完成，并核对预览版本。取消保存会保留当前工作。
 
 **快速预览** 展示当前章的连续正文，适合调字体和间距。**PDF 预览** 展示全书的实际打印页面。缩放只改变查看比例。超过 12 万字的书在快速预览中延后全书排版，进入 PDF 预览或导出时才会生成 PDF。
+
+## 批量转换
+
+1. 点击首页的 **批量转换**，或按 `Ctrl+Shift+B`。使用 **添加书籍** 多选文件，或用 **添加文件夹** 递归导入子目录。直接拖入多本书或文件夹也可以。每批最多 5,000 本，重复路径会跳过。
+2. 开始前可以移除单本。若有多种格式，点击清空按钮旁的 **按格式选择**，勾选需要的格式，再按 **只保留所选格式**。例如，EPUB 和说明文本放在同一个书库时，取消勾选 TXT 即可。移除队列项目不会删除磁盘文件。
+3. 新队列沿用单书工作台的版式，默认启用 **统一排版**。在 **文字、页面、样式** 中设置字体、字号、纸张、页边距、页眉页脚和分页，或选用排版模板。调整只影响批量任务。英文排版请设置 **西文** 字体。要使用之前对正文和封面的修改，开启 **应用本机草稿**。默认读取原书，TXT 使用自动编码识别。
+4. 选择 **导出目录**，点击 **开始转换**。程序逐本排版，各生成一个独立的 PDF。遇到同名文件会自动编号，例如 `书名.pdf`、`书名 (2).pdf`。可以从完成行打开 PDF 或定位到文件。
+5. 底部显示已处理数、成功数和失败数，百分比按每本书的处理阶段估算。单本失败不影响后续任务。可点 **只看失败** 检查原因，修复后点 **重试失败项**。取消后，**继续转换** 仅处理未完成的书。**全部重新转换** 会生成新的一组 PDF。
+
+批量任务运行时会锁定版式与队列。结束后可返回工作台，当前窗口保留队列及导出目录，关闭窗口后不保留。已生成的 PDF 仍在目标目录。
+
+![批量转换结果](docs/screenshots/batch.png)
+
+### 外观与窗口大小
+
+从右上角调色板选择浅色、深色或跟随系统。Windows 的标题栏、最小化和关闭按钮以及按 Alt 显示的菜单栏会同步切换，重启后保留选择。主题色只改变应用界面。见 [Windows 深色标题栏](docs/screenshots/windows-dark.png)。
+
+窗口最小尺寸为 760 × 560。缩窄窗口后，工具栏将部分文字收为图标，悬停可查看提示。单书目录和版式设置可从工具栏或侧栏展开。批量页在可用宽度小于 900 像素时，点击顶栏的 **版式设置** 展开侧栏，按 Esc 收起。拉伸窗口后预览会尽量保持当前阅读位置。见 [窄窗口截图](docs/screenshots/batch-narrow.png) 和 [深色批量工作区](docs/screenshots/batch-dark.png)。
 
 ## 编辑正文与封面
 
@@ -48,6 +66,7 @@ TypePage 在本机打开 EPUB、MOBI、AZW3 和 TXT，支持修改章节正文�
 | 使用位置 | 快捷键 | 操作 |
 | --- | --- | --- |
 | 工作台 | `Ctrl+O` / `Ctrl+Shift+O` | 打开电子书 / 打开示例书 |
+| 首页或工作台 | `Ctrl+Shift+B` | 批量转换 |
 | 工作台 | `Ctrl+1` / `Ctrl+2` | 快速预览 / PDF 预览 |
 | 工作台 | `Ctrl+B` | 显示或隐藏目录 |
 | 工作台 | `Ctrl+9` / `Ctrl+8` / `Ctrl+0` | 适合宽度 / 整页显示 / 实际大小 |
@@ -92,6 +111,9 @@ npm test
 npm run build
 npm run test:e2e -- --no-build
 npm run test:kindle
+npm run test:batch
+node tests/e2e/batch-workspace.mjs
+npm run test:resize
 node tests/e2e/edit.mjs
 node tests/e2e/appearance.mjs
 node tests/e2e/assistant.mjs
@@ -102,6 +124,9 @@ node tests/e2e/layout.mjs --immediate-quit
 - `npm run build` 包含类型检查，并生成 `out/`。可用 `npm start` 启动该构建。
 - `npm run test:e2e` 默认重新构建，缺少测试书时自动生成。使用 `--no-build` 时需先准备好最新的 `out/`。可用 `npm run fixtures` 主动重新生成测试书。
 - `npm run test:kindle` 使用[五本原创 Kindle 样书](tests/fixtures/README.md)逐本验证编辑、排版、PDF 实际字号、目录跳转和重启后恢复草稿。可加 `-- --exe=release/win-unpacked/TypePage.exe` 运行 Windows 打包版。开发时如需重新生成样书，可安装 Calibre 后运行 `npm run fixtures:kindle`。
+- `npm run test:batch` 检查多格式队列、实际 PDF 的文字与尺寸、重名保护、取消和重试。`node tests/e2e/batch-workspace.mjs "path/to/books"` 额外检查文件夹扫描和工作台隔离。`npm run test:resize` 检查连续拉伸和多语言界面。
+- 可选的 `node tests/e2e/batch-library.mjs "path/to/books"` 会把该目录内所有 EPUB 实际导出到临时目录，检查每份 PDF 的页数和首页纸张，最后删除测试输出。请为临时文件预留空间。
+- Windows 11 上运行 `node tests/e2e/appearance.mjs --native` 可额外读取本应用窗口的 DWM 深色属性，校验原生标题栏、系统模式和重启恢复。
 - 编辑和外观测试分别检查正文、封面与导出流程，以及主题和多语言。端到端测试需要图形桌面环境，生成的报告、截图或 PDF 位于 `tests/e2e/artifacts/`，可能包含测试书的内容。
 - `node tests/e2e/assistant.mjs` 使用临时密钥和模拟响应，全程不调用真实服务。加上 `--exe=release/win-unpacked/TypePage.exe` 可验证 Windows 打包版。
 - 使用 `node tests/e2e/real.mjs "path/to/book.epub"` 验证英文 EPUB、MOBI 或 AZW3 的字体、字号和分页。将示例路径替换为本地文件，可传入多个文件。该脚本使用 Georgia 和 Arial 字体。
