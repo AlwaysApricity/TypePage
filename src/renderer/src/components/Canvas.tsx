@@ -56,7 +56,8 @@ export function Canvas(): React.JSX.Element {
   } else if (zoom.mode === 'fit-page') {
     scale = Math.min(availW / geometry.widthPx, availH / geometry.heightPx)
   }
-  scale = Math.min(ZOOM_MAX, Math.max(ZOOM_MIN, scale))
+  // 最大自定义纸张在矮窗口中整页显示时，可能需要小于手动缩放下限。
+  scale = Math.min(ZOOM_MAX, zoom.mode === 'custom' ? Math.max(ZOOM_MIN, scale) : scale)
 
   React.useEffect(() => {
     setCanvasScale(scale)
@@ -69,7 +70,7 @@ export function Canvas(): React.JSX.Element {
           {t('当前章节 · 连续阅读')}
         </div>
       ) : null}
-      <div ref={scrollerRef} className="h-full overflow-auto" tabIndex={0} aria-label={t('预览画布')}>
+      <div ref={scrollerRef} className="h-full overflow-auto [overflow-anchor:none]" tabIndex={0} aria-label={t('预览画布')}>
         <div style={{ width: geometry.widthPx * scale, margin: `${CANVAS_PADDING_PX}px auto` }}>
           {mode === 'quick' ? <QuickPreview scale={scale} scroller={scrollerRef} /> : (
             <React.Suspense fallback={<p className="py-24 text-center text-sm text-ink-2">{t('正在打开 PDF…')}</p>}>

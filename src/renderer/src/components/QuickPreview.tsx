@@ -4,6 +4,7 @@ import { PX_PER_MM } from '@shared/constants'
 import { pageGeometry } from '@shared/settings/validate'
 import { buildQuickDocument } from '@shared/typeset/document'
 import { getCspNonce } from '../lib/nonce'
+import { useReadingPosition } from './useReadingPosition'
 import { useAppStore } from '../store/app'
 
 interface Anchor {
@@ -50,6 +51,7 @@ export function QuickPreview({ scale, scroller }: { scale: number; scroller: Rea
   const chapter = chapters[currentChapter] ?? chapters[0]
   const geometry = pageGeometry(settings.values.page)
   const language = book?.metadata.language
+  useReadingPosition(scroller, chapter, scale)
 
   /** iframe 顶边在滚动内容里的位置（未缩放的滚动坐标） */
   const iframeTop = React.useCallback((): number => {

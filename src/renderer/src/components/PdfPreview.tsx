@@ -5,6 +5,7 @@ import { pageGeometry } from '@shared/settings/validate'
 import { AlertTriangle, RefreshCw } from 'lucide-react'
 import type { RenderTask } from 'pdfjs-dist'
 import { PdfHandle, locateChapters } from '../lib/pdf'
+import { useReadingPosition } from './useReadingPosition'
 import { useAppStore } from '../store/app'
 import { Button, Spinner } from './ui/primitives'
 
@@ -181,8 +182,10 @@ export function PdfPreview({ scale, scroller }: { scale: number; scroller: React
     }
   }, [bytes, pdfVersion, settingsVersion, handle, size, chapters, setChapterPages, setPdfPage])
 
-  // 滚动：更新渲染窗口与当前页
-  React.useEffect(() => {
+  useReadingPosition(scroller, handle, pageH ? pageH + PAGE_GAP : 0)
+
+  // 改变窗口高度不一定改变缩放比例，但新露出的页面也需要挂载。
+  React.useLayoutEffect(() => {
     const el = scroller.current
     if (!el || !pageH || !pageCount) return
     let raf = 0
@@ -194,16 +197,20 @@ export function PdfPreview({ scale, scroller }: { scale: number; scroller: React
       const from = Math.max(1, first - 1)
       const to = Math.min(pageCount, last + 1)
       setRange((current) => (current[0] === from && current[1] === to ? current : [from, to]))
-      // 以视口上方三分之一处为准确定「当前页」
-      setPdfPage(Math.min(pageCount, Math.max(1, Math.floor((top + el.clientHeight / 3) / span) + 1)))
+      // 超高窗口同时可见多页时，仍以最上方的完整页为准。
+      const probe = Math.min(el.clientHeight, pageH) / 3
+      setPdfPage(Math.min(pageCount, Math.max(1, Math.floor((top + probe) / span) + 1)))
     }
     const onScroll = (): void => {
       cancelAnimationFrame(raf)
       raf = requestAnimationFrame(update)
     }
+    const observer = new ResizeObserver(onScroll)
+    observer.observe(el)
     el.addEventListener('scroll', onScroll, { passive: true })
     update()
     return () => {
+      observer.disconnect()
       el.removeEventListener('scroll', onScroll)
       cancelAnimationFrame(raf)
     }

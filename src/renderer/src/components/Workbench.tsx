@@ -17,7 +17,7 @@ import { TocPanel } from './TocPanel'
 const TOC_OVERLAY_BREAKPOINT = 1090
 /** 宽度小于这个值时右侧检查器改为抽屉 */
 const INSPECTOR_DRAWER_BREAKPOINT = 980
-/** 宽度小于这个值时工具栏不再显示模板菜单 */
+/** 宽度小于这个值时工具栏将模板菜单收为图标 */
 const COMPACT_BREAKPOINT = 1120
 
 /** 编辑工作台：工具栏、目录、画布、检查器与状态栏 */

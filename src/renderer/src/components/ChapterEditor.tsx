@@ -418,6 +418,7 @@ export function ChapterEditor({ chapter, initialMode = 'visual', onClose, onSave
     else sourceField.current?.focus()
   }
 
+  const previewStatus = refreshing ? t('正在更新…') : error ? t('未更新') : t('已更新')
   return (
     <Dialog.Root open onOpenChange={open => { if (!open) requestClose() }}>
       <Dialog.Portal>
@@ -469,19 +470,23 @@ export function ChapterEditor({ chapter, initialMode = 'visual', onClose, onSave
                 </Button>
               </div>
               {searchOpen && (
-                <div className="flex items-center gap-1 border-b border-line px-3 py-2">
-                  <Input ref={searchField} aria-label={t('查找文字')} placeholder={t('查找文字')} className="min-w-0 flex-1"
-                    value={term} onChange={e => { setTerm(e.target.value); setMatch({ index: 0, count: 0 }) }}
-                    onKeyDown={e => { if (e.key === 'Enter' && !e.nativeEvent.isComposing) find(match.count ? match.index + (e.shiftKey ? -1 : 1) : 0) }} />
-                  <span className="min-w-14 text-center text-xs tabular-nums text-ink-2" role="status">
-                    {match.count ? `${match.index + 1} / ${match.count}` : term ? t('无匹配') : t('本章')}
-                  </span>
-                  <IconButton label={t('上一处')} disabled={!term} onClick={() => find(match.index - 1)}><ChevronUp size={16} /></IconButton>
-                  <IconButton label={t('下一处')} disabled={!term} onClick={() => find(match.index + 1)}><ChevronDown size={16} /></IconButton>
-                  <Input aria-label={t('替换为')} placeholder={t('替换为')} className="min-w-0 flex-1" value={replacement} onChange={e => setReplacement(e.target.value)}
-                    onKeyDown={e => { if (e.key === 'Enter' && !e.nativeEvent.isComposing) replace() }} />
-                  <Button onClick={replace} disabled={!match.count}>{t('替换此处')}</Button>
-                  <IconButton label={t('关闭查找')} onClick={escape}><X size={16} /></IconButton>
+                <div className="flex flex-wrap items-center gap-1.5 border-b border-line px-3 py-2">
+                  <div className="flex min-w-0 basis-[274px] grow items-center gap-1">
+                    <Input ref={searchField} aria-label={t('查找文字')} placeholder={t('查找文字')} className="min-w-0 flex-1"
+                      value={term} onChange={e => { setTerm(e.target.value); setMatch({ index: 0, count: 0 }) }}
+                      onKeyDown={e => { if (e.key === 'Enter' && !e.nativeEvent.isComposing) find(match.count ? match.index + (e.shiftKey ? -1 : 1) : 0) }} />
+                    <span className="min-w-14 text-center text-xs tabular-nums text-ink-2" role="status">
+                      {match.count ? `${match.index + 1} / ${match.count}` : term ? t('无匹配') : t('本章')}
+                    </span>
+                    <IconButton label={t('上一处')} disabled={!term} onClick={() => find(match.index - 1)}><ChevronUp size={16} /></IconButton>
+                    <IconButton label={t('下一处')} disabled={!term} onClick={() => find(match.index + 1)}><ChevronDown size={16} /></IconButton>
+                  </div>
+                  <div className="flex min-w-0 basis-[248px] grow items-center gap-1">
+                    <Input aria-label={t('替换为')} placeholder={t('替换为')} className="min-w-0 flex-1" value={replacement} onChange={e => setReplacement(e.target.value)}
+                      onKeyDown={e => { if (e.key === 'Enter' && !e.nativeEvent.isComposing) replace() }} />
+                    <Button onClick={replace} disabled={!match.count}>{t('替换此处')}</Button>
+                    <IconButton label={t('关闭查找')} onClick={escape}><X size={16} /></IconButton>
+                  </div>
                 </div>
               )}
               {mode === 'source' && <ChapterSource ref={sourceField} value={source} disabled={busy} follow={follow}
@@ -491,13 +496,14 @@ export function ChapterEditor({ chapter, initialMode = 'visual', onClose, onSave
                 sandbox="allow-same-origin" srcDoc={EDITOR_PAGE} onLoad={e => initialize(e.currentTarget)} />
             </div>
             {previewOpen && <div className="flex min-w-0 flex-1 flex-col border-l border-line">
-              <div className="flex h-[45px] shrink-0 items-center gap-2 border-b border-line bg-toolbar px-4">
+              <div className="flex h-[45px] shrink-0 items-center gap-1 border-b border-line bg-toolbar px-2 min-[960px]:gap-2 min-[960px]:px-4">
                 <span className="hidden truncate text-sm font-medium xl:block">{t('排版预览')}</span>
                 <Segmented<'light' | 'dark' | 'sepia'> ariaLabel={t('预览配色')} value={tint} onChange={setTint}
                   options={[{ value: 'light', label: t('浅') }, { value: 'dark', label: t('深') }, { value: 'sepia', label: t('纸') }]} />
-                <span className="ml-auto flex items-center gap-1.5 truncate text-xs text-ink-2" role="status">
+                <span className="ml-auto flex items-center gap-1.5 text-xs text-ink-2" role="status"
+                  title={previewStatus}>
                   {refreshing ? <Spinner /> : <span className={error ? 'h-1.5 w-1.5 shrink-0 rounded-full bg-danger' : 'h-1.5 w-1.5 shrink-0 rounded-full bg-brand'} />}
-                  {refreshing ? t('正在更新…') : error ? t('未更新') : t('已更新')}
+                  <span className="max-[1050px]:sr-only">{previewStatus}</span>
                 </span>
                 <IconButton label={t('缩小')} disabled={zoom <= 50} onClick={() => setZoom(zoom - 10)}><Minus size={15} /></IconButton>
                 <Button variant="ghost" className="w-12 tabular-nums" title={t('实际大小')} onClick={() => setZoom(100)}>{zoom}%</Button>
