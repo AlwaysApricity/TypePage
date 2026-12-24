@@ -6,14 +6,15 @@ import { useAppStore } from '../store/app'
 import { Button } from './ui/primitives'
 
 /** 右下角的非阻塞提示：导入、重新排版、导出、失败与取消都在这里反馈 */
-export function Toasts(): React.JSX.Element | null {
+export function Toasts({ batch }: { batch: boolean }): React.JSX.Element | null {
   const toasts = useAppStore((s) => s.toasts)
   const dismiss = useAppStore((s) => s.dismissToast)
   if (toasts.length === 0) return null
 
   return (
     <div
-      className="pointer-events-none fixed bottom-12 right-4 z-50 flex w-[360px] max-w-[calc(100vw-32px)] flex-col gap-2"
+      className={cn('pointer-events-none fixed z-50 flex w-[360px] max-w-[calc(100vw-32px)] flex-col gap-2',
+        batch ? 'left-1/2 top-[140px] max-h-[35vh] -translate-x-1/2 overflow-y-auto' : 'bottom-12 right-4 max-h-[70vh] overflow-y-auto')}
       role="status"
       aria-live="polite"
     >
@@ -21,7 +22,7 @@ export function Toasts(): React.JSX.Element | null {
         <div
           key={toast.id}
           className={cn(
-            'pointer-events-auto flex animate-fade-in items-start gap-2 rounded-lg border bg-paper p-3 shadow-pop',
+            'pointer-events-auto flex shrink-0 animate-fade-in items-start gap-2 rounded-lg border bg-paper p-3 shadow-pop',
             toast.kind === 'error' ? 'border-danger/40' : 'border-line'
           )}
         >

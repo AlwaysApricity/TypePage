@@ -105,7 +105,10 @@ export function App(): React.JSX.Element {
   const batch = useBatch(s => s.visible)
 
   React.useEffect(() => useBatch.subscribe((state, previous) => {
-    if (state.visible && !previous.visible && !previous.rows.length) useBatchSettings.getState().enter()
+    if (state.visible === previous.visible) return
+    // 跨工作区时移除上一页的操作提示，避免遮挡窄窗口下的导出按钮。
+    useAppStore.setState(s => ({ toasts: s.toasts.filter(toast => toast.kind === 'error') }))
+    if (state.visible && !previous.rows.length) useBatchSettings.getState().enter()
   }), [])
 
   React.useEffect(() => {
@@ -141,7 +144,7 @@ export function App(): React.JSX.Element {
           )}
         </Shell>
         <OpeningOverlay />
-        <Toasts />
+        <Toasts batch={batch} />
         <AboutDialog />
       </TooltipPrimitive.Provider>
     </ErrorBoundary>

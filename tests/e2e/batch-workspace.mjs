@@ -54,6 +54,7 @@ try {
   await choose('打开电子书', ['sample-old.mobi', 'sample.azw3'].map(file => path.join(root, 'tests/fixtures/kindle', file)))
   await rows.nth(1).waitFor()
   assert.equal(await size.inputValue(), '14')
+  assert.equal(await page.getByText('已导出 before.pdf').count(), 0)
   await size.fill('15')
   await size.press('Enter')
   await choose('选择导出目录', [save])
