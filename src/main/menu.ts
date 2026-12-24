@@ -18,6 +18,7 @@ export function buildAppMenu(send: (action: MenuAction) => void, withAccelerator
     label: t('文件'),
     submenu: [
       item(t('打开电子书…'), 'open', 'CmdOrCtrl+O'),
+      item(t('批量转换'), 'batch', 'CmdOrCtrl+Shift+B'),
       item(t('打开示例书'), 'openSample', 'CmdOrCtrl+Shift+O'),
       { type: 'separator' },
       item(t('导出 PDF…'), 'export', 'CmdOrCtrl+E'),

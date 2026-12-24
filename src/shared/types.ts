@@ -270,6 +270,7 @@ export interface ProgressEvent {
 export type MenuAction =
   | 'open'
   | 'openSample'
+  | 'batch'
   | 'export'
   | 'undo'
   | 'redo'

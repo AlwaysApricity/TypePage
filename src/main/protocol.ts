@@ -67,7 +67,7 @@ function resourceResponse(body: Uint8Array, mime: string): Response {
  * - book/<书籍号>/<书内路径>：书籍图片资源，只读
  * - font/<序号>：用户选择的本地字体文件
  */
-export function registerProtocolHandlers(engine: TypesetEngine): void {
+export function registerProtocolHandlers(engine: Pick<TypesetEngine, 'getDocument'>): void {
   protocol.handle(SCHEME, async (request) => {
     try {
       const url = new URL(request.url)

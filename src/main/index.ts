@@ -1,14 +1,18 @@
 import { existsSync } from 'node:fs'
 import { randomUUID } from 'node:crypto'
-import { rename, rm, writeFile } from 'node:fs/promises'
+import { access, constants, rename, rm, stat, writeFile } from 'node:fs/promises'
 import path from 'node:path'
 import { app, BrowserWindow, dialog, ipcMain, Menu, session, shell } from 'electron'
-import { BOOK_FORMATS } from '@shared/formats'
+import { BATCH_LIMIT, type BatchRequest } from '@shared/batch'
+import { normalizeSettings } from '@shared/settings/validate'
+import { BOOK_FORMATS, formatFromFileName } from '@shared/formats'
 import { setLocale, t } from '@shared/i18n'
 import { z } from 'zod'
 import { CHANNELS, type OpenDialogResult, type PersistedState } from '@shared/ipc'
 import type { AppInfo, BookEdit, BookSummary, MenuAction, ProgressEvent, TxtOptions, TypesetRequest } from '@shared/types'
 import { toSafeFileName } from '@shared/util/text'
+import { BatchEngine } from './batch'
+import { collectBooks, inputKey } from './batch-input'
 import { createAssistant } from './assistant'
 import { BookDraft } from './books/drafts'
 import { BookError } from './books/errors'
@@ -29,6 +33,15 @@ let mainWindow: BrowserWindow | null = null
 let store: AppStore
 let opener: BookOpener
 let engine: TypesetEngine
+let batch: BatchEngine
+let batchTask: Promise<void> | undefined
+let exportDirectory: string | null = null
+let preparingBatch: string | null = null
+
+function stopBatch() {
+  preparingBatch = null
+  batch.cancel()
+}
 let assistant: ReturnType<typeof createAssistant>
 const drafts = new WeakMap<LoadedBook, BookDraft>()
 
@@ -49,6 +62,15 @@ const settingsSchema = z.object({
 const typesetRequestSchema = z.object({
   bookId: bookIdSchema,
   version: z.number().int().min(0),
+  settings: settingsSchema
+})
+const batchPaths = z.array(filePathSchema.refine(value => path.isAbsolute(value) && !value.includes('\0'))).min(1).max(BATCH_LIMIT)
+const batchSchema = z.object({
+  runId: z.string().min(1).max(80),
+  paths: batchPaths.refine(paths => paths.every(file => formatFromFileName(file)) &&
+    new Set(paths.map(file => inputKey(path.resolve(file)))).size === paths.length),
+  directory: filePathSchema,
+  useDrafts: z.boolean(),
   settings: settingsSchema
 })
 const droppedSchema = z.object({
@@ -127,9 +149,9 @@ function createWindow(): BrowserWindow {
     icon: app.isPackaged ? path.join(process.resourcesPath, 'icon.png') : path.join(app.getAppPath(), 'build', 'icon.png'),
     width: 1360,
     height: 860,
-    minWidth: 900,
+    minWidth: 760,
     autoHideMenuBar: process.platform === 'win32',
-    minHeight: 640,
+    minHeight: 560,
     show: false,
     title: 'TypePage',
     backgroundColor: '#F1F2F0',
@@ -166,9 +188,22 @@ function createWindow(): BrowserWindow {
   win.webContents.on('did-fail-load', (_event, code, description) => {
     console.error(`[window] 页面加载失败 ${code}: ${description}`)
   })
+  win.on('close', event => {
+    if (!batch.running && !preparingBatch) return
+    const choice = dialog.showMessageBoxSync(win, {
+      type: 'warning', title: 'TypePage', message: t('停止批量转换并退出？'),
+      detail: t('已导出的 PDF 会保留，未完成的任务将停止。'),
+      buttons: [t('继续转换'), t('停止并退出')], defaultId: 0, cancelId: 0
+    })
+    if (choice !== 1) event.preventDefault()
+    else stopBatch()
+  })
+  win.webContents.on('render-process-gone', stopBatch)
   win.on('closed', () => {
     if (mainWindow === win) {
       assistant.cancel()
+      stopBatch()
+      exportDirectory = null
       mainWindow = null
       closeAllBooks()
       opener.cancel()
@@ -202,6 +237,16 @@ async function openWith(op: (opener: BookOpener, onProgress: ProgressHandler) =>
   await draft.restore()
   setWindowTitle(book.summary.metadata.title || book.fileName)
   return book.summary
+}
+
+async function isWritableFolder(dir: string): Promise<boolean> {
+  try {
+    if (!path.isAbsolute(dir) || !(await stat(dir)).isDirectory()) return false
+    await access(dir, constants.W_OK)
+    return true
+  } catch {
+    return false
+  }
 }
 
 function registerIpc(): void {
@@ -238,13 +283,62 @@ function registerIpc(): void {
           extensions: [format]
         }))
       ],
-      properties: ['openFile']
+      properties: ['openFile', 'multiSelections']
     }
     const result = mainWindow ? await dialog.showOpenDialog(mainWindow, options) : await dialog.showOpenDialog(options)
     const filePath = result.filePaths[0]
     if (result.canceled || !filePath) return { canceled: true }
+    if (result.filePaths.length > 1) return { canceled: false, selection: await collectBooks(result.filePaths) }
     return { canceled: false, summary: await openWith((o, p) => o.openFile(filePath, p)) }
   })
+
+  handle(CHANNELS.batchPick, async (raw: unknown) => {
+    const mode = z.enum(['files', 'folder']).parse(raw)
+    const options: Electron.OpenDialogOptions = mode === 'folder'
+      ? { title: t('添加文件夹'), properties: ['openDirectory', 'multiSelections'] }
+      : { title: t('添加书籍'), properties: ['openFile', 'multiSelections'], filters: [{ name: t('电子书'), extensions: [...BOOK_FORMATS] }] }
+    const result = await dialog.showOpenDialog(mainWindow!, options)
+    return result.canceled ? null : collectBooks(result.filePaths)
+  })
+  handle(CHANNELS.batchScan, (paths: unknown) => collectBooks(batchPaths.parse(paths)))
+  handle(CHANNELS.batchDirectory, async () => {
+    if (batch.running || preparingBatch) throw new BookError('IO', '已有批量任务正在运行')
+    const result = await dialog.showOpenDialog(mainWindow!, {
+      title: t('选择导出目录'), defaultPath: exportDirectory ?? app.getPath('documents'),
+      properties: ['openDirectory', 'createDirectory']
+    })
+    if (result.canceled || !result.filePaths[0]) return null
+    const dir = result.filePaths[0]
+    if (!await isWritableFolder(dir)) throw new BookError('IO', '导出目录不可用，请选择可写入的文件夹')
+    exportDirectory = dir
+    return dir
+  })
+  handle(CHANNELS.batchReveal, async () => {
+    const dir = exportDirectory
+    if (!dir || !(await stat(dir).catch(() => null))?.isDirectory() || await shell.openPath(dir)) {
+      throw new BookError('IO', '无法打开导出目录')
+    }
+  })
+  handle(CHANNELS.batchRun, async (raw: unknown) => {
+    const request = batchSchema.parse(raw) as unknown as BatchRequest
+    // 只接受本次窗口通过原生对话框选择的目录，输出文件名由主进程生成。
+    if (batch.running || preparingBatch) throw new BookError('IO', '已有批量任务正在运行')
+    preparingBatch = request.runId
+    const writable = request.directory === exportDirectory && await isWritableFolder(request.directory)
+    if (preparingBatch !== request.runId) return
+    preparingBatch = null
+    if (!writable) throw new BookError('IO', '导出目录不可用，请选择可写入的文件夹')
+    const { values, issues } = normalizeSettings(request.settings.values)
+    const invalid = issues.find(issue => issue.level === 'error')
+    if (invalid) throw new BookError('IO', invalid.message)
+    batchTask = batch.run({ ...request, settings: { ...request.settings, values } })
+    try {
+      await batchTask
+    } finally {
+      batchTask = undefined
+    }
+  })
+  handle(CHANNELS.batchCancel, stopBatch)
 
   handle(CHANNELS.openPath, (filePath: unknown) => {
     const parsed = filePathSchema.parse(filePath)
@@ -405,8 +499,9 @@ async function bootstrap(): Promise<void> {
   store = new AppStore()
   opener = new BookOpener()
   engine = new TypesetEngine(sendProgress)
+  batch = new BatchEngine(event => mainWindow?.webContents.send(CHANNELS.batchProgress, event), path.join(app.getPath('userData'), 'drafts'))
   installSessionGuards()
-  registerProtocolHandlers(engine)
+  registerProtocolHandlers({ getDocument: id => engine.getDocument(id) ?? batch.getDocument(id) })
   registerIpc()
   installMenu()
   mainWindow = createWindow()
@@ -440,10 +535,12 @@ if (!app.requestSingleInstanceLock()) {
   // The renderer has closed. Do not terminate Node with the final write still pending.
   app.once('will-quit', event => {
     assistant?.cancel()
+    batch?.dispose()
     opener?.dispose()
     engine?.dispose()
     if (!store) return
     event.preventDefault()
-    void store.flush().finally(() => app.quit())
+    // 等待临时文件关闭、清理，以及外接盘上可能已开始的独占复制。
+    void Promise.allSettled([store.flush(), batchTask]).then(() => app.quit())
   })
 }

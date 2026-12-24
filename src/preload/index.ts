@@ -1,4 +1,5 @@
 import { contextBridge, ipcRenderer, webUtils } from 'electron'
+import type { BatchEvent } from '@shared/batch'
 import { CHANNELS, type TypePageApi } from '@shared/ipc'
 import type { MenuAction, ProgressEvent } from '@shared/types'
 
@@ -40,6 +41,13 @@ const api: TypePageApi = {
   setLanguage: (locale) => invoke(CHANNELS.locale, locale),
   appInfo: () => invoke(CHANNELS.appInfo),
   openDialog: () => invoke(CHANNELS.openDialog),
+  batchPick: mode => invoke(CHANNELS.batchPick, mode),
+  batchScan: paths => invoke(CHANNELS.batchScan, paths),
+  batchDirectory: () => invoke(CHANNELS.batchDirectory),
+  batchReveal: () => invoke(CHANNELS.batchReveal),
+  batchRun: request => invoke(CHANNELS.batchRun, request),
+  batchCancel: () => invoke(CHANNELS.batchCancel),
+  onBatchProgress: handler => subscribe<BatchEvent>(CHANNELS.batchProgress, handler),
   openPath: (filePath) => invoke(CHANNELS.openPath, filePath),
   openSample: () => invoke(CHANNELS.openSample),
   openDropped: (fileName, bytes) => invoke(CHANNELS.openDropped, { fileName, bytes }),

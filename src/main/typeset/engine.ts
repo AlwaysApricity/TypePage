@@ -102,6 +102,7 @@ export class TypesetEngine {
   private waiters: Waiter[] = []
   private active: Promise<unknown> | null = null
   private cancelled = false
+  private generation = 0
 
   constructor(private readonly emit: (event: ProgressEvent) => void) {}
 
@@ -152,9 +153,9 @@ export class TypesetEngine {
   }
 
   dispose(): void {
-    this.cancel()
+    this.generation++
+    this.clearCache()
     this.docs.clear()
-    this.cached = null
     if (this.win && !this.win.isDestroyed()) this.win.destroy()
     this.win = null
   }
@@ -214,6 +215,11 @@ export class TypesetEngine {
   }
 
   private async run(request: TypesetRequest, key: string): Promise<Cached> {
+    // 已发出的打印调用可能在销毁窗口后才返回。旧任务不能重新创建封面窗口。
+    const generation = this.generation
+    const checkActive = () => {
+      if (generation !== this.generation) throw new TypesetError('CANCELED', '排版已取消')
+    }
     const book = getBook(request.bookId)
     if (!book) throw new TypesetError('NO_BOOK', '书籍已关闭，无法排版')
     const started = Date.now()
@@ -227,25 +233,32 @@ export class TypesetEngine {
     const common = { metadata: book.summary.metadata, chapters: book.chapters, settings, userFonts }
 
     this.emit({ stage: 'typeset:build', message: '正在生成版式…' })
+    checkActive()
     const bodyId = randomUUID()
     this.docs.set(bodyId, buildTypesetDocument({ ...common, nonce: nonce(), cover: showCover ? 'slot' : 'none', fontsToVerify: fontChecks(settings) }))
     let bytes: Uint8Array
     try {
       const state = await this.load(bodyId)
+      checkActive()
       this.emit({ stage: 'typeset:print', message: '正在生成 PDF…' })
+      checkActive()
       const body = await this.print(buildRunningTemplates(values.running, book.summary.metadata, geometry))
+      checkActive()
       let cover: Uint8Array | null = null
       if (showCover) {
         const coverId = randomUUID()
         this.docs.set(coverId, buildTypesetDocument({ ...common, nonce: nonce(), cover: 'full', coverUrl: coverUrl(book) }))
         try {
           await this.load(coverId)
+          checkActive()
           cover = await this.print(null)
+          checkActive()
         } finally {
           this.docs.delete(coverId)
         }
       }
       this.emit({ stage: 'typeset:merge', message: '正在整理 PDF…' })
+      checkActive()
       bytes = await finalizePdf(body, cover, {
         widthPt: geometry.widthPt,
         heightPt: geometry.heightPt,
@@ -253,9 +266,10 @@ export class TypesetEngine {
         author: book.summary.metadata.author
       })
       warnings.push(...readinessWarnings(state))
+      checkActive()
     } finally {
       this.docs.delete(bodyId)
-      if (this.win && !this.win.isDestroyed()) this.win.loadURL('about:blank').catch(() => undefined)
+      if (generation === this.generation && this.win && !this.win.isDestroyed()) this.win.loadURL('about:blank').catch(() => undefined)
     }
     const checksum = createHash('sha256').update(bytes).digest('hex')
     this.emit({ stage: 'typeset:done', message: '排版完成' })

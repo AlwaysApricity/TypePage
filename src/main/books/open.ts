@@ -6,7 +6,7 @@ import { LIMITS } from '@shared/constants'
 import { formatFromFileName } from '@shared/formats'
 import type { BookFormat, BookSummary, ChapterContent, ProgressEvent, TxtOptions } from '@shared/types'
 import { BookError } from './errors'
-import { closeAllBooks, registerBook, type LoadedBook } from './registry'
+import { closeBook, registerBook, type LoadedBook } from './registry'
 
 export const DEFAULT_TXT_OPTIONS: TxtOptions = { encoding: 'auto', mergeLines: true, detectHeadings: true }
 
@@ -60,8 +60,11 @@ export class BookOpener {
   private worker: UtilityProcess | null = null
   private readonly pending = new Map<number, Pending>()
   private seq = 0
+  private currentBookId?: string
+  private reads = new AbortController()
 
   async openFile(filePath: string, onProgress?: ProgressHandler): Promise<LoadedBook> {
+    const { signal } = this.reads
     const resolved = path.resolve(filePath)
     let info: Awaited<ReturnType<typeof stat>>
     try {
@@ -69,17 +72,19 @@ export class BookOpener {
     } catch {
       throw new BookError('IO', '找不到这个文件，可能已被移动或删除')
     }
+    signal.throwIfAborted()
     if (!info.isFile()) throw new BookError('IO', '这不是一个文件')
     if (info.size === 0) throw new BookError('EMPTY', '文件是空的，没有可排版的内容')
     if (info.size > LIMITS.maxFileBytes) throw new BookError('TOO_LARGE', '文件超过 256 MB，超出首版上限')
     onProgress?.({ stage: 'read', message: '正在读取文件…', percent: 5 })
     let bytes: Uint8Array
     try {
-      bytes = new Uint8Array(await readFile(resolved))
+      bytes = new Uint8Array(await readFile(resolved, { signal }))
     } catch (error) {
+      signal.throwIfAborted()
       throw new BookError('IO', '无法读取文件，可能被其他程序占用或没有访问权限', String(error))
     }
-    return this.parse(path.basename(resolved), bytes, resolved, info.size, undefined, onProgress)
+    return this.parse(path.basename(resolved), bytes, resolved, info.size, undefined, onProgress, signal)
   }
 
   async openBytes(fileName: string, bytes: Uint8Array, onProgress?: ProgressHandler): Promise<LoadedBook> {
@@ -90,16 +95,18 @@ export class BookOpener {
 
   /** 切换编码或段落整理后重新解析同一份文本 */
   async reparse(book: LoadedBook, options: TxtOptions, onProgress?: ProgressHandler): Promise<LoadedBook> {
+    const { signal } = this.reads
     let bytes = book.rawBytes
     if (!bytes) {
       if (!book.filePath) throw new BookError('IO', '找不到原始文本，无法重新解析')
       try {
-        bytes = new Uint8Array(await readFile(book.filePath))
+        bytes = new Uint8Array(await readFile(book.filePath, { signal }))
       } catch (error) {
+        signal.throwIfAborted()
         throw new BookError('IO', '无法重新读取原始文本', String(error))
       }
     }
-    return this.parse(book.fileName, bytes, book.filePath, book.fileSize, options, onProgress)
+    return this.parse(book.fileName, bytes, book.filePath, book.fileSize, options, onProgress, signal)
   }
 
   private async parse(
@@ -108,14 +115,18 @@ export class BookOpener {
     filePath: string | null,
     fileSize: number,
     txtOptions: TxtOptions | undefined,
-    onProgress?: ProgressHandler
+    onProgress?: ProgressHandler,
+    signal = this.reads.signal
   ): Promise<LoadedBook> {
+    signal.throwIfAborted()
     const format = detectFormat(fileName, bytes)
     const bookId = randomUUID().replace(/-/g, '')
     const message = format === 'txt' ? '正在整理文本…' : `正在解析 ${format.toUpperCase()}…`
     onProgress?.({ stage: 'parse', message, percent: 25 })
+    signal.throwIfAborted()
     const result = await this.run({ bookId, fileName, format, bytes, txtOptions })
     onProgress?.({ stage: 'index', message: '正在载入章节…', percent: 85 })
+    signal.throwIfAborted()
     const summary: BookSummary = { bookId, filePath: filePath ?? '', fileName, fileSize, ...result.summary, format }
     const book: LoadedBook = {
       bookId,
@@ -128,8 +139,10 @@ export class BookOpener {
       rawBytes: format === 'txt' && bytes.length <= KEEP_RAW_BYTES ? bytes : undefined,
       unifiedHtml: new Map()
     }
-    closeAllBooks()
+    // 窗口和批量任务各用自己的 opener，换书时只释放本实例上一本书。
+    this.release()
     registerBook(book)
+    this.currentBookId = bookId
     onProgress?.({ stage: 'done', message: '导入完成', percent: 100 })
     return book
   }
@@ -198,13 +211,22 @@ export class BookOpener {
 
   /** 取消正在进行的导入：结束解析进程并让对应的调用以「已取消」结束 */
   cancel(): void {
+    const canceled = new BookError('CANCELED', '已取消导入')
+    this.reads.abort(canceled)
+    this.reads = new AbortController()
     const child = this.worker
     this.worker = null
-    this.rejectAll(new BookError('CANCELED', '已取消导入'))
+    this.rejectAll(canceled)
     child?.kill()
+  }
+
+  release(): void {
+    if (this.currentBookId) closeBook(this.currentBookId)
+    this.currentBookId = undefined
   }
 
   dispose(): void {
     this.cancel()
+    this.release()
   }
 }

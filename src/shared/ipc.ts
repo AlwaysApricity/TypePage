@@ -1,3 +1,4 @@
+import type { BatchEvent, BatchRequest, BatchSelection } from './batch'
 import type { AssistantInput, AssistantResult, AssistantStatus } from './assistant'
 import type {
   AppInfo,
@@ -25,6 +26,13 @@ export const CHANNELS = {
   assistantCancel: 'assistant:cancel',
   appInfo: 'app:info',
   openDialog: 'book:open-dialog',
+  batchPick: 'batch:pick',
+  batchScan: 'batch:scan',
+  batchDirectory: 'batch:directory',
+  batchReveal: 'batch:reveal',
+  batchRun: 'batch:run',
+  batchCancel: 'batch:cancel',
+  batchProgress: 'batch:progress',
   openPath: 'book:open-path',
   openSample: 'book:open-sample',
   openDropped: 'book:open-dropped',
@@ -67,6 +75,7 @@ export interface PersistedState {
 export interface OpenDialogResult {
   canceled: boolean
   summary?: BookSummary
+  selection?: BatchSelection
 }
 
 export interface FontList {
@@ -84,6 +93,13 @@ export interface TypePageApi {
   appInfo(): Promise<AppInfo>
   /** 系统文件选择器；用户取消时 canceled 为 true */
   openDialog(): Promise<OpenDialogResult>
+  batchPick(mode: 'files' | 'folder'): Promise<BatchSelection | null>
+  batchScan(paths: string[]): Promise<BatchSelection>
+  batchDirectory(): Promise<string | null>
+  batchReveal(): Promise<void>
+  batchRun(request: BatchRequest): Promise<void>
+  batchCancel(): Promise<void>
+  onBatchProgress(handler: (event: BatchEvent) => void): () => void
   openPath(filePath: string): Promise<BookSummary>
   openSample(): Promise<BookSummary>
   /** 拖入的文件拿不到路径时，直接传字节 */
