@@ -57,7 +57,7 @@ function Shell({ children }: { children: React.ReactNode }): React.JSX.Element {
       onDragOver={(event) => {
         if (!hasFiles(event)) return
         event.preventDefault()
-        if (!dropActive) setDropActive(true)
+        if (!dropActive && !useBatchSettings.getState().preview) setDropActive(true)
       }}
       onDragLeave={(event) => {
         if (event.currentTarget.contains(event.relatedTarget as Node | null)) return
@@ -69,7 +69,7 @@ function Shell({ children }: { children: React.ReactNode }): React.JSX.Element {
         setDropActive(false)
         const files = Array.from(event.dataTransfer.files)
         const state = useAppStore.getState()
-        if (!files.length || state.opening || state.exporting || document.querySelector('[role="dialog"]')) return
+        if (useBatchSettings.getState().preview || !files.length || state.opening || state.exporting || document.querySelector('[role="dialog"]')) return
         const folder = event.dataTransfer.items[0]?.webkitGetAsEntry?.()?.isDirectory
         if (batch || folder || files.length > 1) {
           const paths = files.map(file => window.typepage.getDroppedPath(file)).filter(Boolean)

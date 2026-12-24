@@ -61,6 +61,26 @@ describe('批量队列', () => {
     expect(summary(state().rows).done).toBe(2)
   })
 
+  it('应用试排后，已转换、失败和新加入的书籍一同进入下一次转换', async () => {
+    run.mockImplementationOnce(request => {
+      finish(request, paths[0])
+      finish(request, paths[1], '读取失败')
+      state().prepareAll()
+      expect(summary(state().rows)).toMatchObject({ done: 1, failed: 1 })
+      return Promise.resolve()
+    })
+    await state().start(settings, 'waiting')
+    expect(state().rows.map(r => r.stage)).toEqual(['done', 'failed', 'canceled'])
+    const fourth = 'D:/书架/第四本.txt'
+    state().show({ paths: [fourth], skipped: 0 })
+    state().prepareAll()
+    expect(summary(state().rows)).toMatchObject({ done: 0, failed: 0, waiting: 4, percent: 0 })
+    expect(state().directory).toBe(directory)
+    await state().start(settings, 'waiting')
+    expect(run.mock.calls[1][0].paths).toEqual([...paths, fourth])
+    expect(summary(state().rows).done).toBe(4)
+  })
+
   it('取消目录对话框后不启动任务，重试采用新选的目录、草稿和版式', async () => {
     choose.mockResolvedValueOnce(null)
     await state().start(settings, 'waiting')

@@ -22,6 +22,7 @@ interface Queue {
   pick(source: 'files' | 'folder' | string[]): Promise<void>
   chooseDirectory(): Promise<void>
   remove(path?: string): void
+  prepareAll(): void
   retainFormats(formats: BookFormat[]): void
   start(settings: SettingsState, scope: Scope): Promise<void>
   cancel(): Promise<void>
@@ -98,6 +99,13 @@ export const useBatch = create<Queue>()((set, get) => ({
   remove(path) {
     if (get().runId || get().busy) return
     set({ rows: path ? get().rows.filter(row => row.path !== path) : [], error: '', skipped: 0 })
+  },
+
+  prepareAll() {
+    const { rows, busy, runId } = get()
+    if (busy || runId) return
+    // 即使之前只转换过部分书，应用新版式后也应对整个队列生效。
+    set({ rows: rows.map(row => row.stage === 'pending' ? row : pending(row.path)), error: '', skipped: 0 })
   },
 
   retainFormats(formats) {

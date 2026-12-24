@@ -96,6 +96,48 @@ describe('独立批量版式', () => {
     expect(app().presets.some(preset => preset.id === id)).toBe(false)
   })
 
+  it('跨书试排共享暂存版式，返回队列完整恢复已有的版式、面板和重做记录', () => {
+    batch().applyPreset('large')
+    batch().setMargins(21)
+    batch().undo()
+    batch().setInspectorTab('page')
+    const original = batch()
+    batch().previewBook('甲.epub')
+    expect(batch().history.past).toHaveLength(0)
+    batch().setSetting('typography.body.sizePt', 19)
+    batch().setInspectorTab('text')
+    batch().previewBook('乙.mobi')
+    expect(batch().preview?.path).toBe('乙.mobi')
+    expect(batch().settings.values.typography.body.sizePt).toBe(19)
+    batch().finishPreview(false)
+    expect(batch().preview).toBeNull()
+    expect(batch().history).toBe(original.history)
+    expect(batch().inspectorTab).toBe('page')
+    expect(batch().activePresetId).toBe(original.activePresetId)
+    batch().redo()
+    expect(batch().settings.values.page.margins.top).toBe(21)
+  })
+
+  it('整套试排设置只产生一次撤销，重复应用相同设置不增加记录', () => {
+    const original = batch().settings
+    batch().previewBook('书.txt')
+    batch().setSetting('typography.body.sizePt', 17)
+    batch().setSetting('style.showCover', false)
+    batch().setSetting('page.paper', 'B5')
+    const expected = batch().settings
+    batch().finishPreview(true)
+    batch().previewBook('书.azw3')
+    batch().finishPreview(true)
+    expect(batch().history.past).toHaveLength(1)
+    expect(batch().settings).toEqual(expected)
+    batch().undo()
+    expect(batch().settings).toEqual(original)
+    batch().redo()
+    expect(batch().settings).toEqual(expected)
+    expect(app().settings.values.typography.body.sizePt).toBe(13)
+    expect(saveStore).not.toHaveBeenCalled()
+  })
+
   it('约束非法字号并采用系统可用的替代字体', () => {
     useAppStore.setState({
       fonts: {

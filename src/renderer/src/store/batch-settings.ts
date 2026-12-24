@@ -22,8 +22,15 @@ function unified(source: SettingsState = makeSettingsState()): SettingsState {
   return next
 }
 
+interface PreviewState {
+  preview: (Pick<LayoutState, 'history' | 'activePresetId' | 'inspectorTab'> & { path: string }) | null
+  enter(): void
+  previewBook(path: string): void
+  finishPreview(apply: boolean): void
+}
+
 /** 仅在创建新队列时读取工作台快照。后续修改不触发单书排版、保存设置或改写其撤销栈。 */
-export const useBatchSettings = create<LayoutState & { enter(): void }>()((set, get) => {
+export const useBatchSettings = create<LayoutState & PreviewState>()((set, get) => {
   const initial = unified()
   function update(history: HistoryState, activePresetId = matchPreset(history.present.values, useAppStore.getState().presets)) {
     set({ history, settings: history.present, activePresetId })
@@ -46,11 +53,34 @@ export const useBatchSettings = create<LayoutState & { enter(): void }>()((set, 
     history: createHistory(initial),
     activePresetId: null,
     inspectorTab: 'text',
+    preview: null,
 
     enter() {
       const { settings, activePresetId } = useAppStore.getState()
       update(createHistory(unified(settings)), settings.values.style.strategy === 'unify' ? activePresetId : undefined)
-      set({ inspectorTab: 'text' })
+      set({ inspectorTab: 'text', preview: null })
+    },
+    previewBook(path) {
+      const { preview, settings, history, activePresetId, inspectorTab } = get()
+      // 换书只修改预览来源，试排中的版式和撤销记录可跨书沿用。
+      if (preview) return set({ preview: { ...preview, path } })
+      set({ preview: { path, history, activePresetId, inspectorTab }, history: createHistory(settings) })
+    },
+    finishPreview(apply) {
+      const { preview, settings, activePresetId, inspectorTab } = get()
+      if (!preview) return
+      const original = preview.history
+      const changed = apply && stableStringify(settings) !== stableStringify(original.present)
+      // 应用整套修改只需一次撤销。放弃时恢复原来的重做栈。
+      const history = changed ? pushChange(original, settings) : original
+      const preset = apply ? activePresetId : preview.activePresetId
+      set({
+        preview: null,
+        settings: history.present,
+        history,
+        activePresetId: preset && useAppStore.getState().presets.some(item => item.id === preset) ? preset : null,
+        inspectorTab: apply ? inspectorTab : preview.inspectorTab
+      })
     },
     setInspectorTab(inspectorTab) { set({ inspectorTab }) },
     setSetting(path, value, key) { get().setSettings([[path, value]], key) },

@@ -1,6 +1,6 @@
 import * as React from 'react'
 import {
-  ArrowLeft, ArrowUpRight, BookOpen, CheckCircle2, CircleAlert, CircleDashed, FileDown, FileText,
+  ArrowLeft, ArrowUpRight, BookOpen, CheckCircle2, CircleAlert, CircleDashed, Eye, FileDown, FileText,
   Folder, FolderOpen, FolderPlus, Info, Layers3, ListFilter, Plus, Redo2, RotateCcw, SlidersHorizontal, Square, Trash2, Undo2, X
 } from 'lucide-react'
 import { BOOK_FORMATS, formatFromFileName, type BookFormat } from '@shared/formats'
@@ -13,6 +13,7 @@ import { localizedMessage, useAppStore } from '../store/app'
 import { summary, useBatch, type QueueRow, type Scope } from '../store/batch'
 import { BatchSettingsProvider, useBatchSettings } from '../store/batch-settings'
 import { Appearance } from './Appearance'
+import { BatchPreview } from './BatchPreview'
 import { Inspector } from './inspector/Inspector'
 import { PresetMenu } from './PresetMenu'
 import { Button, IconButton, Spinner, Switch } from './ui/primitives'
@@ -29,8 +30,8 @@ function basename(path: string) {
 }
 
 function start(scope: Scope) {
-  const { settings } = useBatchSettings.getState()
-  if (contentAreaError(settings.values.page)) return
+  const { settings, preview } = useBatchSettings.getState()
+  if (preview || contentAreaError(settings.values.page)) return
   void useBatch.getState().start(settings, scope)
 }
 
@@ -39,8 +40,12 @@ export function handleBatchAction(action: MenuAction) {
   const q = useBatch.getState()
   if (action === 'about') return useAppStore.getState().setAboutOpen(true)
   if (q.busy || q.runId) return
-  if (action === 'open') void q.pick('files')
-  if (action === 'closeBook') q.leave()
+  const layout = useBatchSettings.getState()
+  if (action === 'open' && !layout.preview) void q.pick('files')
+  if (action === 'closeBook') {
+    if (layout.preview) layout.finishPreview(false)
+    else q.leave()
+  }
   if (action === 'undo' || action === 'redo') {
     if (document.activeElement?.matches('input,textarea')) document.execCommand(action)
     else useBatchSettings.getState()[action]()
@@ -63,11 +68,17 @@ const BatchHeader = React.memo(function BatchHeader({ locked, expanded, toggle }
   const caption = [describePaper(page), body.sizePt + ' pt', t(style.strategy === 'keep' ? '保留原书样式' : '统一排版')].join('  ·  ')
   return (
     <header className="tp-header flex h-[62px] shrink-0 items-center gap-3 border-b border-line bg-toolbar px-4">
-      <IconButton label={t(book ? '返回工作台' : '回到首页')} disabled={locked} onClick={useBatch.getState().leave}>
-        <ArrowLeft size={18}/>
-      </IconButton>
+      {layout.preview ? (
+        <Button onClick={() => layout.finishPreview(false)} variant="ghost" className="shrink-0">
+          <ArrowLeft size={16}/>{t('返回队列')}
+        </Button>
+      ) : (
+        <IconButton label={t(book ? '返回工作台' : '回到首页')} disabled={locked} onClick={useBatch.getState().leave}>
+          <ArrowLeft size={18}/>
+        </IconButton>
+      )}
       <img src={logo} className="h-8 w-8" alt="TypePage"/>
-      <h1 className="shrink-0 text-[16px] font-semibold">{t('批量转换')}</h1>
+      <h1 className="shrink-0 text-[16px] font-semibold">{t(layout.preview ? '排版预览' : '批量转换')}</h1>
       <span className="ml-1 h-4 w-px shrink-0 bg-line"/>
       <span className="min-w-0 flex-1 truncate text-xs text-ink-2" title={caption}>
         <span className="hidden min-[1050px]:inline">{caption}</span>
@@ -78,10 +89,10 @@ const BatchHeader = React.memo(function BatchHeader({ locked, expanded, toggle }
         <IconButton label={t('重做')} disabled={!layout.history.future.length || locked} onClick={layout.redo}><Redo2 size={16}/></IconButton>
         <div className={cn('ml-2', locked && 'opacity-50')}><PresetMenu/></div>
       </div>
-      <Button aria-label={t('版式设置')} aria-expanded={expanded} className="shrink-0 min-[900px]:hidden"
+      {!layout.preview && <Button aria-label={t('版式设置')} aria-expanded={expanded} className="shrink-0 min-[900px]:hidden"
         disabled={locked} onClick={toggle}>
         <SlidersHorizontal size={16}/>{t('版式设置')}
-      </Button>
+      </Button>}
       <Appearance/>
     </header>
   )
@@ -154,6 +165,7 @@ const Row = React.memo(function Row({ row, index, locked }: { row: QueueRow; ind
   const { path, stage, outputPath, warnings } = row
   const active = !['pending', 'canceled', 'done', 'failed'].includes(stage)
   const file = basename(path)
+  const previewBook = () => useBatchSettings.getState().previewBook(path)
   const ext = file.split('.').pop()?.toUpperCase()
   const hint = row.error ? localizedMessage(row.error) : outputPath ? basename(outputPath) + ' · ' + formatBytes(row.bytes ?? 0) : path
   function view(reveal: boolean) {
@@ -168,7 +180,10 @@ const Row = React.memo(function Row({ row, index, locked }: { row: QueueRow; ind
         <FileText size={19} strokeWidth={1.7}/><span className="text-[10px] font-bold tracking-wide">{ext}</span>
       </span>
       <div className="min-w-0 flex-1 text-left">
-        <div dir="auto" title={path} className="truncate text-base font-medium">{file}</div>
+        <button type="button" title={path} className="block w-full min-w-0 text-left text-base font-medium enabled:hover:text-brand"
+          onClick={previewBook} disabled={locked}>
+          <span dir="auto" className="block truncate">{file}</span>
+        </button>
         <div className={cn('mt-0.5 truncate text-xs', row.error ? 'text-danger' : 'text-ink-2')} title={row.error ? hint : outputPath || path}>{hint}</div>
       </div>
       {!!warnings?.length && (
@@ -187,7 +202,11 @@ const Row = React.memo(function Row({ row, index, locked }: { row: QueueRow; ind
         </div>
         {active && <div className="mt-1.5 h-1 overflow-hidden rounded-full bg-line"><div className="h-full rounded-full bg-brand" style={{ width: row.percent + '%' }}/></div>}
       </div>
-      <div className="flex w-[94px] shrink-0 justify-end">
+      <div className="flex shrink-0 items-center justify-end gap-0.5">
+        <Button aria-label={t('预览「{0}」', file)} title={t('排版预览')} variant="ghost" size={outputPath ? 'icon' : 'sm'}
+          className="text-brand hover:bg-brand-soft" disabled={locked} onClick={previewBook}>
+          <Eye size={16}/>{!outputPath && t('预览')}
+        </Button>
         {outputPath && <>
           <IconButton label={t('打开 PDF')} onClick={() => view(false)}><ArrowUpRight size={17}/></IconButton>
           <IconButton label={t('在文件夹中显示')} onClick={() => view(true)}><FolderOpen size={16}/></IconButton>
@@ -199,7 +218,7 @@ const Row = React.memo(function Row({ row, index, locked }: { row: QueueRow; ind
 })
 
 /** 大书库只挂载可见区域和少量前后行。短队列保留正常键盘导航。 */
-function QueueList({ rows, locked }: { rows: QueueRow[]; locked: boolean }) {
+function QueueList({ rows, locked, focusPath }: { rows: QueueRow[]; locked: boolean; focusPath?: string }) {
   const [top, setTop] = React.useState(0)
   const [height, setHeight] = React.useState(800)
   const list = React.useRef<HTMLUListElement>(null)
@@ -208,6 +227,15 @@ function QueueList({ rows, locked }: { rows: QueueRow[]; locked: boolean }) {
     observer.observe(list.current!)
     return () => observer.disconnect()
   }, [])
+  React.useLayoutEffect(() => {
+    if (!focusPath || !list.current) return
+    const index = rows.findIndex(row => row.path === focusPath)
+    if (index >= 0) {
+      list.current.scrollTop = Math.max(0, (index + 0.5) * 66 - list.current.clientHeight / 2)
+      setTop(list.current.scrollTop)
+    }
+    // 仅从预览返回时恢复列表位置，进度变化时由下方逻辑跟随当前书籍。
+  }, [focusPath])
   const active = locked ? rows.findIndex(row => row.percent > 0 && row.percent < 100) : -1
   React.useLayoutEffect(() => {
     if (active === -1 || !list.current) return
@@ -303,7 +331,30 @@ export function BatchPage() {
   const { rows, runId, busy, pick, remove, error, skipped } = useBatch()
   const pageError = useBatchSettings(s => contentAreaError(s.settings.values.page))
   const locked = busy || !!runId
-  const message = pageError || (error && localizedMessage(error)) || (skipped ? t('已跳过 {0} 个重复或不可用的项目', skipped) : '')
+  const preview = useBatchSettings(s => s.preview)
+  const lastBook = React.useRef<string | undefined>(undefined)
+  const [appliedToAll, setApplied] = React.useState(false)
+  React.useEffect(() => {
+    // 变更版式或调整队列后移除上一次应用的提示。
+    if (!appliedToAll) return
+    const unsubscribe = useBatchSettings.subscribe((s, prior) => {
+      if (s.settings !== prior.settings || s.preview) setApplied(false)
+    })
+    const queue = useBatch.subscribe((s, prior) => {
+      if (s.rows !== prior.rows) setApplied(false)
+    })
+    return () => { unsubscribe(); queue() }
+  }, [appliedToAll])
+  React.useLayoutEffect(() => {
+    if (preview) lastBook.current = preview.path
+  }, [preview])
+  const apply = () => {
+    useBatchSettings.getState().finishPreview(true)
+    useBatch.getState().prepareAll()
+    setApplied(true)
+  }
+  const message = pageError || (error && localizedMessage(error)) || (skipped ? t('已跳过 {0} 个重复或不可用的项目', skipped) : '') ||
+    (appliedToAll ? t('已将版式应用到全部 {0} 本书', rows.length) : '')
   const [onlyFailed, filterFailures] = React.useState(false)
   const hasFailures = !locked && rows.some(row => row.stage === 'failed')
   React.useEffect(() => { if (!hasFailures) filterFailures(false) }, [hasFailures])
@@ -317,50 +368,53 @@ export function BatchPage() {
     const escape = (e: KeyboardEvent) => {
       if (e.key === 'Escape' && !e.defaultPrevented && !document.querySelector('[role="dialog"],[role="listbox"]')) close()
     }
-    if (wide.matches || locked) close()
+    if (wide.matches || locked || preview) close()
     wide.addEventListener('change', close)
     window.addEventListener('keydown', escape)
     return () => {
       wide.removeEventListener('change', close)
       window.removeEventListener('keydown', escape)
     }
-  }, [drawer, locked])
+  }, [drawer, locked, preview])
   return (
     <BatchSettingsProvider>
       <div className="flex h-full flex-col bg-canvas text-ink">
         <BatchHeader locked={locked} expanded={drawer} toggle={toggleDrawer}/>
         <main className="tp-batch relative flex min-h-0 flex-1">
-          <div className="tp-canvas flex min-w-0 flex-1 flex-col p-4 xl:p-7">
-            <div className="mx-auto flex min-h-0 w-full max-w-[1100px] flex-1 flex-col overflow-hidden rounded-2xl border border-line bg-toolbar shadow-paper">
-              <div className="tp-queue-controls flex flex-wrap items-center gap-2 border-b border-line px-4 py-3.5">
-                <Layers3 className="text-brand" size={19}/>
-                <h2 className="text-[15px] font-semibold">{t('转换队列')}</h2>
-                <span className="rounded-md bg-brand-soft px-2 py-0.5 text-xs font-semibold tabular-nums text-brand">{rows.length}</span>
-                {hasFailures && <Button variant="ghost" className={cn('text-xs text-danger', filtered && 'bg-danger/10')}
-                  aria-pressed={filtered} onClick={() => filterFailures(!filtered)}>
-                  {t(filtered ? '显示全部' : '只看失败')}
-                </Button>}
-                <div className="ml-auto flex gap-2">
-                  <Button disabled={locked} onClick={() => void pick('files')}><Plus size={16}/>{t('添加书籍')}</Button>
-                  <Button disabled={locked} onClick={() => void pick('folder')}><FolderPlus size={16}/>{t('添加文件夹')}</Button>
-                  {!locked && rows.length > 1 && rows.every(row => row.stage === 'pending') && <FormatPicker rows={rows}/>}
-                  <IconButton label={t('清空列表')} disabled={locked || !rows.length} onClick={() => remove()}><Trash2 size={16}/></IconButton>
+          {preview ? <BatchPreview key={preview.path} rows={rows} path={preview.path} onApply={apply}/> : (
+            <div className="tp-canvas tp-queue-canvas flex min-w-0 flex-1 flex-col p-4 xl:p-7">
+              <div className="mx-auto flex min-h-0 w-full max-w-[1100px] flex-1 flex-col overflow-hidden rounded-2xl border border-line bg-toolbar shadow-paper">
+                <div className="tp-queue-controls flex flex-wrap items-center gap-2 border-b border-line px-4 py-3.5">
+                  <Layers3 className="text-brand" size={19}/>
+                  <h2 className="text-[15px] font-semibold">{t('转换队列')}</h2>
+                  <span className="rounded-md bg-brand-soft px-2 py-0.5 text-xs font-semibold tabular-nums text-brand">{rows.length}</span>
+                  {hasFailures && <Button variant="ghost" className={cn('text-xs text-danger', filtered && 'bg-danger/10')}
+                    aria-pressed={filtered} onClick={() => filterFailures(!filtered)}>
+                    {t(filtered ? '显示全部' : '只看失败')}
+                  </Button>}
+                  <div className="ml-auto flex gap-2">
+                    <Button disabled={locked} onClick={() => void pick('files')}><Plus size={16}/>{t('添加书籍')}</Button>
+                    <Button disabled={locked} onClick={() => void pick('folder')}><FolderPlus size={16}/>{t('添加文件夹')}</Button>
+                    {!locked && rows.length > 1 && rows.every(row => row.stage === 'pending') && <FormatPicker rows={rows}/>}
+                    <IconButton label={t('清空列表')} disabled={locked || !rows.length} onClick={() => remove()}><Trash2 size={16}/></IconButton>
+                  </div>
                 </div>
+                {message && <div role="status" className={cn('flex items-center gap-2 px-4 py-2 text-xs', error || pageError ? 'bg-danger/10 text-danger' : 'bg-brand-soft text-brand')}>
+                  {appliedToAll && !error && !pageError ? <CheckCircle2 size={15}/> : <Info size={15}/>}
+                  <span className="flex-1">{message}</span>
+                  {!pageError && <button type="button" aria-label={t('关闭')} onClick={() => { setApplied(false); useBatch.setState({ skipped: 0, error: '' }) }}><X size={15}/></button>}
+                </div>}
+                {busy && !rows.length ? <div className="flex flex-1 items-center justify-center gap-2 text-sm"><Spinner/>{t('正在读取…')}</div>
+                  : rows.length ? <QueueList focusPath={lastBook.current} key={filtered ? 'failed' : 'all'} rows={filtered ? rows.filter(row => row.stage === 'failed') : rows} locked={locked}/> : <EmptyQueue/>}
+                <Output locked={locked}/>
+                <Progress/>
               </div>
-              {message && <div role="status" className={cn('flex items-center gap-2 px-4 py-2 text-xs', error || pageError ? 'bg-danger/10 text-danger' : 'bg-brand-soft text-brand')}>
-                <Info size={15}/><span className="flex-1">{message}</span>
-                {!pageError && <button type="button" aria-label={t('关闭')} onClick={() => useBatch.setState({ skipped: 0, error: '' })}><X size={15}/></button>}
-              </div>}
-              {busy && !rows.length ? <div className="flex flex-1 items-center justify-center gap-2 text-sm"><Spinner/>{t('正在读取…')}</div>
-                : rows.length ? <QueueList key={filtered ? 'failed' : 'all'} rows={filtered ? rows.filter(row => row.stage === 'failed') : rows} locked={locked}/> : <EmptyQueue/>}
-              <Output locked={locked}/>
-              <Progress/>
             </div>
-          </div>
-          {drawer && <button type="button" aria-label={t('关闭')} onClick={toggleDrawer}
+          )}
+          {drawer && !preview && <button type="button" aria-label={t('关闭')} onClick={toggleDrawer}
             className="absolute inset-0 z-10 bg-ink/20 min-[900px]:hidden"/>}
           <div className={cn('shrink-0 min-[900px]:static min-[900px]:block min-[900px]:shadow-none',
-            drawer ? 'absolute inset-y-0 right-0 z-20 shadow-pop' : 'hidden')}>
+            preview ? 'block' : drawer ? 'absolute inset-y-0 right-0 z-20 shadow-pop' : 'hidden')}>
             <LayoutPanel locked={!!runId}/>
           </div>
         </main>
