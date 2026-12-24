@@ -20,6 +20,7 @@ import type {
 /** 主进程与渲染进程之间的 IPC 频道；preload 只暴露这里列出的调用 */
 export const CHANNELS = {
   locale: 'app:locale',
+  theme: 'app:theme',
   assistantStatus: 'assistant:status',
   assistantKey: 'assistant:key',
   assistantAsk: 'assistant:ask',
@@ -90,6 +91,7 @@ export interface TypePageApi {
   assistantAsk(input: AssistantInput): Promise<AssistantResult>
   assistantCancel(): Promise<void>
   setLanguage(locale: string): Promise<void>
+  setTheme(mode: 'light' | 'dark' | 'auto'): Promise<void>
   appInfo(): Promise<AppInfo>
   /** 系统文件选择器；用户取消时 canceled 为 true */
   openDialog(): Promise<OpenDialogResult>

@@ -30,8 +30,12 @@ const useTheme = create<{ mode: Mode; accent: Accent; systemDark: boolean }>(() 
 
 export function useAppearance(): void {
   const { mode, accent, systemDark } = useTheme()
+  React.useLayoutEffect(() => {
+    void window.typepage.setTheme(mode)
+  }, [mode])
   React.useEffect(() => {
     const systemChanged = (): void => useTheme.setState({ systemDark: media.matches })
+    systemChanged()
     media.addEventListener('change', systemChanged)
     return () => media.removeEventListener('change', systemChanged)
   }, [])

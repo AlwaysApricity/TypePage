@@ -2,7 +2,7 @@ import { existsSync } from 'node:fs'
 import { randomUUID } from 'node:crypto'
 import { access, constants, rename, rm, stat, writeFile } from 'node:fs/promises'
 import path from 'node:path'
-import { app, BrowserWindow, dialog, ipcMain, Menu, session, shell } from 'electron'
+import { app, BrowserWindow, dialog, ipcMain, Menu, nativeTheme, session, shell } from 'electron'
 import { BATCH_LIMIT, type BatchRequest } from '@shared/batch'
 import { normalizeSettings } from '@shared/settings/validate'
 import { BOOK_FORMATS, formatFromFileName } from '@shared/formats'
@@ -144,6 +144,10 @@ function samplePath(): string {
   return app.isPackaged && existsSync(packaged) ? packaged : local
 }
 
+function windowBackground(): string {
+  return nativeTheme.shouldUseDarkColors ? '#0f0f11' : '#edf0ef'
+}
+
 function createWindow(): BrowserWindow {
   const win = new BrowserWindow({
     icon: app.isPackaged ? path.join(process.resourcesPath, 'icon.png') : path.join(app.getAppPath(), 'build', 'icon.png'),
@@ -154,7 +158,7 @@ function createWindow(): BrowserWindow {
     minHeight: 560,
     show: false,
     title: 'TypePage',
-    backgroundColor: '#F1F2F0',
+    backgroundColor: windowBackground(),
     webPreferences: {
       preload: path.join(__dirname, '../preload/index.js'),
       sandbox: true,
@@ -259,6 +263,11 @@ function registerIpc(): void {
   handle(CHANNELS.assistantAsk, (input: unknown) => assistant.ask(input))
   handle(CHANNELS.assistantCancel, () => assistant.cancel())
 
+  handle(CHANNELS.theme, (raw: unknown) => {
+    const mode = z.enum(['auto', 'dark', 'light']).parse(raw)
+    // 系统标题栏、原生菜单和网页配色使用同一偏好，跟随系统时解除手动覆盖。
+    nativeTheme.themeSource = mode === 'auto' ? 'system' : mode
+  })
   handle(CHANNELS.locale, (locale: unknown) => {
     setLocale(z.string().max(10).parse(locale))
     installMenu()
@@ -500,6 +509,7 @@ async function bootstrap(): Promise<void> {
   opener = new BookOpener()
   engine = new TypesetEngine(sendProgress)
   batch = new BatchEngine(event => mainWindow?.webContents.send(CHANNELS.batchProgress, event), path.join(app.getPath('userData'), 'drafts'))
+  nativeTheme.on('updated', () => mainWindow?.setBackgroundColor(windowBackground()))
   installSessionGuards()
   registerProtocolHandlers({ getDocument: id => engine.getDocument(id) ?? batch.getDocument(id) })
   registerIpc()

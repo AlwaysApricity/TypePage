@@ -1,5 +1,6 @@
 // npm run build && node tests/e2e/appearance.mjs [--exe="path/to/TypePage.exe"]
 import assert from 'node:assert/strict'
+import { execFileSync } from 'node:child_process'
 import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises'
 import os from 'node:os'
 import path from 'node:path'
@@ -50,6 +51,29 @@ const role = (type, name) => page.getByRole(type, { name, exact: true })
 const screenshot = (name) => page.screenshot({ path: path.join(artifacts, name + '.png'), animations: 'disabled' })
 const appearance = page.getByTestId('appearance')
 const langSelect = role('combobox', 'Language')
+
+// 可选的 Windows 11 实测。直接读取本测试窗口的原生标题栏深色属性。
+async function checkNativeFrame(instance, mode) {
+  if (process.platform !== 'win32' || !process.argv.includes('--native')) return
+  const handle = await instance.evaluate(({ BrowserWindow }) =>
+    BrowserWindow.getAllWindows().find(w => w.isVisible()).getNativeWindowHandle().readUInt32LE())
+  const code = `Add-Type -TypeDefinition @'
+using System;
+using System.Runtime.InteropServices;
+public class TPWindow {
+  [DllImport("dwmapi.dll")]
+  public static extern int DwmGetWindowAttribute(IntPtr hwnd, int attribute, out int value, int size);
+}
+'@
+$dark = 0
+$hr = [TPWindow]::DwmGetWindowAttribute([IntPtr]${handle}, 20, [ref]$dark, 4)
+if ($hr -ne 0) { throw "DwmGetWindowAttribute HRESULT $hr" }
+$dark`
+  const actual = execFileSync('powershell.exe', ['-NoLogo', '-NoProfile', '-NonInteractive', '-Command', code],
+    { windowsHide: true, encoding: 'utf8', timeout: 15000 }).trim()
+  assert.equal(actual, mode === 'dark' ? '1' : '0', 'Windows 原生标题栏颜色未同步')
+  console.log('PASS Windows DWM', mode)
+}
 
 async function checkLayout(width) {
   const bad = await page.evaluate(() => {
@@ -111,6 +135,9 @@ async function checkTheme(mode, labels, allColors) {
   const modeName = labels.modes[mode === 'light' ? 0 : 1]
   await popover.getByRole('button', { name: modeName, exact: true }).click()
   await page.waitForFunction((target) => document.documentElement.dataset.mode === target, mode)
+  const native = await app.evaluate(({ nativeTheme }) => [nativeTheme.themeSource, nativeTheme.shouldUseDarkColors])
+  assert.deepEqual(native, [mode, mode === 'dark'], '系统窗口与应用配色应一致')
+  if (allColors) await checkNativeFrame(app, mode)
   const colors = new Set()
   const palette = popover.locator('button[aria-pressed]')
   assert.equal(await palette.count(), 3 + accents.length)
@@ -174,19 +201,38 @@ try {
   }
   await appearance.click()
   await role('button', '跟随系统').click()
+  assert.equal(await app.evaluate(({ nativeTheme }) => nativeTheme.themeSource), 'system')
+  await checkNativeFrame(app, await app.evaluate(({ nativeTheme }) => nativeTheme.shouldUseDarkColors ? 'dark' : 'light'))
   for (const colorScheme of ['light', 'dark']) {
     await page.emulateMedia({ colorScheme })
     await page.waitForFunction((mode) => document.documentElement.dataset.mode === mode, colorScheme)
   }
   console.log('PASS 系统深浅模式同步')
+  await role('button', '深色').click()
+  await page.keyboard.press('Escape')
+  await app.close()
+  const restart = await electron.launch({
+    cwd: root, executablePath: exe ? path.resolve(exe) : undefined,
+    args: [...(exe ? [] : [root]), '--user-data-dir=' + userData]
+  })
+  try {
+    const home = await restart.firstWindow()
+    await home.getByTestId('appearance').waitFor({ timeout: 10000 })
+    assert.equal(await home.locator('html').getAttribute('data-mode'), 'dark')
+    assert.equal(await restart.evaluate(({ nativeTheme }) => nativeTheme.themeSource), 'dark')
+    await checkNativeFrame(restart, 'dark')
+    console.log('PASS 重启后界面和原生主题均保持深色')
+  } finally {
+    await restart.close()
+  }
   assert.deepEqual(errors, [])
 } catch (error) {
   errors.push(String(error))
-  await screenshot('failed').catch(() => undefined)
+  if (!page.isClosed()) await screenshot('failed').catch(() => undefined)
   console.error(error)
   process.exitCode = 1
 } finally {
   await writeFile(path.join(artifacts, 'report.json'), JSON.stringify({ results, errors }, null, 2))
-  await app.close()
+  if (!page.isClosed()) await app.close()
   await rm(userData, { recursive: true, force: true })
 }

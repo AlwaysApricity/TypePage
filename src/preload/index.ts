@@ -39,6 +39,7 @@ const api: TypePageApi = {
   assistantAsk: (input) => invoke(CHANNELS.assistantAsk, input),
   assistantCancel: () => invoke(CHANNELS.assistantCancel),
   setLanguage: (locale) => invoke(CHANNELS.locale, locale),
+  setTheme: mode => invoke(CHANNELS.theme, mode),
   appInfo: () => invoke(CHANNELS.appInfo),
   openDialog: () => invoke(CHANNELS.openDialog),
   batchPick: mode => invoke(CHANNELS.batchPick, mode),

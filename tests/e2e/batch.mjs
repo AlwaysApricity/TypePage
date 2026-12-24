@@ -67,7 +67,7 @@ function assertRetained(before, after) {
   for (const [name, bytes] of before) assert.ok(bytes.equals(after.get(name)), '不应重复写入 ' + name)
 }
 
-async function checkPdf(name, bytes) {
+async function checkPdf(name, bytes, record = true) {
   const doc = await getDocument({ data: new Uint8Array(bytes), isEvalSupported: false, verbosity: 0 }).promise
   const english = name === 'Reading Notes.pdf'
   const phrase = english ? 'Ahandmadebookstarts' : '清晨的雾气还没散尽'
@@ -97,7 +97,7 @@ async function checkPdf(name, bytes) {
       assert.equal(text.indexOf(phrase), text.lastIndexOf(phrase), '整本书重复 ' + name)
       assert.ok(text.includes('我的书里夹过很多东西'), '缺失第四章 ' + name)
     }
-    report.files.push({ name, pages: doc.numPages, paper: 'A4', bodyAt16pt: body, bytes: bytes.length })
+    if (record) report.files.push({ name, pages: doc.numPages, paper: 'A4', bodyAt16pt: body, bytes: bytes.length })
   } finally {
     await doc.destroy()
   }
@@ -210,11 +210,18 @@ try {
   assert.equal(partial.size, retried.size + completed)
   assertRetained(retried, partial)
   await screenshot('06-canceled')
+  await page.getByTestId('appearance').click()
+  await button('深色').click()
+  await page.keyboard.press('Escape')
+  assert.equal(await app.evaluate(({ nativeTheme }) => nativeTheme.shouldUseDarkColors), true)
   await button('继续转换').click()
   await finish(names.length, 0)
   const final = await readSnapshot()
   assertRetained(partial, final)
   assert.equal(final.size, retried.size + names.length)
+  for (const [name, bytes] of final) {
+    if (!partial.has(name)) await checkPdf(name.replace(/ \(\d+\)(?=\.pdf$)/, ''), bytes, false)
+  }
   for (const [i, name] of names.entries()) assert.ok((await readFile(input(name))).equals(source[i]), '原书被改写 ' + name)
   assert.equal(await app.evaluate(() => globalThis.__singleSaveCalls), 0)
   assert.deepEqual(errors, [])
