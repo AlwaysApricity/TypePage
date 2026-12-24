@@ -3,13 +3,13 @@ import { randomUUID } from 'node:crypto'
 import { access, constants, rename, rm, stat, writeFile } from 'node:fs/promises'
 import path from 'node:path'
 import { app, BrowserWindow, dialog, ipcMain, Menu, nativeTheme, session, shell } from 'electron'
-import { BATCH_LIMIT, type BatchRequest } from '@shared/batch'
+import { BATCH_LIMIT, type BatchPreviewRequest, type BatchRequest } from '@shared/batch'
 import { normalizeSettings } from '@shared/settings/validate'
 import { BOOK_FORMATS, formatFromFileName } from '@shared/formats'
 import { setLocale, t } from '@shared/i18n'
 import { z } from 'zod'
 import { CHANNELS, type OpenDialogResult, type PersistedState } from '@shared/ipc'
-import type { AppInfo, BookEdit, BookSummary, MenuAction, ProgressEvent, TxtOptions, TypesetRequest } from '@shared/types'
+import type { AppInfo, BookEdit, BookSummary, MenuAction, ProgressEvent, SettingsState, TxtOptions, TypesetRequest } from '@shared/types'
 import { toSafeFileName } from '@shared/util/text'
 import { BatchEngine } from './batch'
 import { collectBooks, inputKey } from './batch-input'
@@ -64,7 +64,13 @@ const typesetRequestSchema = z.object({
   version: z.number().int().min(0),
   settings: settingsSchema
 })
-const batchPaths = z.array(filePathSchema.refine(value => path.isAbsolute(value) && !value.includes('\0'))).min(1).max(BATCH_LIMIT)
+const batchPath = filePathSchema.refine(value => path.isAbsolute(value) && !value.includes('\0'))
+const batchPaths = z.array(batchPath).min(1).max(BATCH_LIMIT)
+const batchPreviewSchema = z.object({
+  path: batchPath.refine(value => !!formatFromFileName(value)),
+  useDrafts: z.boolean(),
+  settings: settingsSchema
+})
 const batchSchema = z.object({
   runId: z.string().min(1).max(80),
   paths: batchPaths.refine(paths => paths.every(file => formatFromFileName(file)) &&
@@ -202,10 +208,17 @@ function createWindow(): BrowserWindow {
     if (choice !== 1) event.preventDefault()
     else stopBatch()
   })
-  win.webContents.on('render-process-gone', stopBatch)
+  win.webContents.on('render-process-gone', () => {
+    batch.closePreview()
+    stopBatch()
+  })
+  win.webContents.on('did-start-navigation', ({ isSameDocument, isMainFrame }) => {
+    if (isMainFrame && !isSameDocument) batch.closePreview()
+  })
   win.on('closed', () => {
     if (mainWindow === win) {
       assistant.cancel()
+      batch.closePreview()
       stopBatch()
       exportDirectory = null
       mainWindow = null
@@ -251,6 +264,13 @@ async function isWritableFolder(dir: string): Promise<boolean> {
   } catch {
     return false
   }
+}
+
+function batchSettings(settings: SettingsState): SettingsState {
+  const { values, issues } = normalizeSettings(settings.values)
+  const invalid = issues.find(issue => issue.level === 'error')
+  if (invalid) throw new BookError('IO', invalid.message)
+  return { ...settings, values }
 }
 
 function registerIpc(): void {
@@ -328,6 +348,12 @@ function registerIpc(): void {
       throw new BookError('IO', '无法打开导出目录')
     }
   })
+  handle(CHANNELS.batchPreview, (raw: unknown) => {
+    const request = batchPreviewSchema.parse(raw) as unknown as BatchPreviewRequest
+    if (preparingBatch) throw new BookError('IO', '已有批量任务正在运行')
+    return batch.preview({ ...request, settings: batchSettings(request.settings) })
+  })
+  handle(CHANNELS.batchPreviewClose, () => batch.closePreview())
   handle(CHANNELS.batchRun, async (raw: unknown) => {
     const request = batchSchema.parse(raw) as unknown as BatchRequest
     // 只接受本次窗口通过原生对话框选择的目录，输出文件名由主进程生成。
@@ -337,10 +363,7 @@ function registerIpc(): void {
     if (preparingBatch !== request.runId) return
     preparingBatch = null
     if (!writable) throw new BookError('IO', '导出目录不可用，请选择可写入的文件夹')
-    const { values, issues } = normalizeSettings(request.settings.values)
-    const invalid = issues.find(issue => issue.level === 'error')
-    if (invalid) throw new BookError('IO', invalid.message)
-    batchTask = batch.run({ ...request, settings: { ...request.settings, values } })
+    batchTask = batch.run({ ...request, settings: batchSettings(request.settings) })
     try {
       await batchTask
     } finally {

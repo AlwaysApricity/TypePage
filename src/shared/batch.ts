@@ -10,6 +10,17 @@ export interface BatchRequest {
   useDrafts: boolean
 }
 
+export interface BatchPreviewRequest {
+  path: string
+  settings: SettingsState
+  useDrafts: boolean
+}
+
+export interface BatchPreviewResult {
+  bytes: Uint8Array
+  warnings: string[]
+}
+
 export type BatchStage = 'reading' | 'parsing' | 'typesetting' | 'printing' | 'saving' | 'done' | 'failed' | 'canceled'
 
 export interface BatchEvent {

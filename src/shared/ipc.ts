@@ -1,4 +1,4 @@
-import type { BatchEvent, BatchRequest, BatchSelection } from './batch'
+import type { BatchEvent, BatchPreviewRequest, BatchPreviewResult, BatchRequest, BatchSelection } from './batch'
 import type { AssistantInput, AssistantResult, AssistantStatus } from './assistant'
 import type {
   AppInfo,
@@ -31,6 +31,8 @@ export const CHANNELS = {
   batchScan: 'batch:scan',
   batchDirectory: 'batch:directory',
   batchReveal: 'batch:reveal',
+  batchPreview: 'batch:preview',
+  batchPreviewClose: 'batch:preview-close',
   batchRun: 'batch:run',
   batchCancel: 'batch:cancel',
   batchProgress: 'batch:progress',
@@ -99,6 +101,8 @@ export interface TypePageApi {
   batchScan(paths: string[]): Promise<BatchSelection>
   batchDirectory(): Promise<string | null>
   batchReveal(): Promise<void>
+  batchPreview(request: BatchPreviewRequest): Promise<BatchPreviewResult>
+  batchPreviewClose(): Promise<void>
   batchRun(request: BatchRequest): Promise<void>
   batchCancel(): Promise<void>
   onBatchProgress(handler: (event: BatchEvent) => void): () => void

@@ -4,7 +4,7 @@ import { tmpdir } from 'node:os'
 import path from 'node:path'
 import { PDFDocument } from 'pdf-lib'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import type { BatchEvent, BatchRequest, BatchStage } from '@shared/batch'
+import type { BatchEvent, BatchPreviewRequest, BatchRequest, BatchStage } from '@shared/batch'
 import { makeSettingsState } from '@shared/settings/defaults'
 import { BatchEngine } from '../../src/main/batch'
 import { BookDraft } from '../../src/main/books/drafts'
@@ -53,6 +53,12 @@ describe('批量排版后台', () => {
     return { runId: 'test', paths, directory: out, settings: makeSettingsState(), useDrafts: false }
   }
 
+  function preview(sizePt = 12, file = input, useDrafts = false): BatchPreviewRequest {
+    const settings = makeSettingsState()
+    settings.values.typography.body.sizePt = sizePt
+    return { path: file, settings, useDrafts }
+  }
+
   beforeEach(async () => {
     work = await mkdtemp(path.join(tmpdir(), 'typepage-batch-'))
     out = path.join(work, '输出')
@@ -93,6 +99,90 @@ describe('批量排版后台', () => {
     closeAllBooks()
     vi.resetAllMocks()
     await rm(work, { recursive: true, force: true, maxRetries: 3 })
+  })
+
+  it('试排复用已打开的书和相同版式的 PDF，独立于转换队列，不写入磁盘', async () => {
+    const first = await batch.preview(preview())
+    const second = await batch.preview(preview(17))
+    const repeated = await batch.preview(preview(17))
+    expect(first.warnings).toEqual(['提示'])
+    expect((await PDFDocument.load(second.bytes)).getPageCount()).toBeGreaterThan(0)
+    expect(repeated.bytes).toEqual(second.bytes)
+    expect(documents).toHaveLength(4) // 默认封面、正文各一次
+    expect(documents[0]).toContain('font-size:12pt')
+    expect(documents[2]).toContain('font-size:17pt')
+    expect(ids).toHaveLength(1)
+    expect(electron.created).toHaveBeenCalledOnce()
+    expect(events).toEqual([])
+    expect(batch.running).toBe(false)
+    expect(await readdir(out)).toEqual([])
+    batch.closePreview()
+    batch.closePreview()
+    expect(getBook(ids[0])).toBeUndefined()
+    expect(electron.killed).toHaveBeenCalledOnce()
+    expect(electron.destroyed).toHaveBeenCalledOnce()
+  })
+
+  it('草稿选项变化时重新读取原书，试排和导出共用草稿逻辑，单书实例不变', async () => {
+    const foreground = new BookOpener()
+    const original = await foreground.openFile(input)
+    const draft = new BookDraft(original, drafts)
+    await draft.edit({ kind: 'details', title: '草稿标题', author: '草稿作者', cover: 'linen' })
+    const edited = await batch.preview(preview(13, input, true))
+    expect((await PDFDocument.load(edited.bytes)).getTitle()).toBe('草稿标题')
+    await batch.preview(preview(16, input, true))
+    expect(ids).toHaveLength(2) // 单书和试排各加载一次
+    const plain = await batch.preview(preview(16, input, false))
+    expect((await PDFDocument.load(plain.bytes)).getTitle()).not.toBe('草稿标题')
+    expect(getBook(ids[1])).toBeUndefined()
+    expect(getBook(original.bookId)).toBe(original)
+    expect(await readFile(input, 'utf8')).toBe('这里是原书内容。')
+    foreground.dispose()
+  })
+
+  it('同一本书在解析、打印期间修改版式，仅最新请求能返回结果', async () => {
+    let finish!: (value: Buffer) => void
+    electron.print.mockReturnValueOnce(new Promise<Buffer>(resolve => { finish = resolve }))
+    const pending = expect(batch.preview(preview(12))).rejects.toMatchObject({ code: 'SUPERSEDED' })
+    const printing = expect(batch.preview(preview(13))).rejects.toMatchObject({ code: 'SUPERSEDED' })
+    await vi.waitFor(() => expect(electron.print).toHaveBeenCalledOnce())
+    const latest = batch.preview(preview(18))
+    finish(pdf)
+    await Promise.all([pending, printing, latest])
+    expect(ids).toHaveLength(1)
+    expect(documents[0]).toContain('font-size:13pt')
+    expect(documents.at(-1)).toContain('font-size:18pt')
+  })
+
+  it('解析未完成时切换预览，结束旧解析进程并可在修复文件后重试', async () => {
+    const hanging = path.join(work, '阻塞.txt')
+    await writeFile(hanging, '未响应')
+    const old = expect(batch.preview(preview(12, hanging))).rejects.toMatchObject({ code: 'CANCELED' })
+    await vi.waitFor(() => expect(ids).toHaveLength(1))
+    const target = path.join(work, '下一本.txt')
+    await expect(batch.preview(preview(15, target))).rejects.toThrow('找不到这个文件')
+    await old
+    expect(electron.killed).toHaveBeenCalledOnce()
+    await writeFile(target, '切换书籍后的正文')
+    await batch.preview(preview(15, target))
+    expect(documents[0]).toContain('切换书籍后的正文')
+    expect(events).toEqual([])
+  })
+
+  it('批量导出关闭未完成试排，旧打印迟到不影响新任务，转换中拒绝新试排', async () => {
+    let finish!: (value: Buffer) => void
+    electron.print.mockReturnValueOnce(new Promise<Buffer>(resolve => { finish = resolve }))
+    const old = expect(batch.preview(preview())).rejects.toMatchObject({ code: 'CANCELED' })
+    await vi.waitFor(() => expect(electron.print).toHaveBeenCalledOnce())
+    const running = batch.run(request())
+    await expect(batch.preview(preview())).rejects.toThrow('已有批量任务正在运行')
+    await old
+    expect(getBook(ids[0])).toBeUndefined()
+    finish(pdf)
+    await running
+    expect(electron.created).toHaveBeenCalledTimes(2)
+    expect(events.at(-1)?.stage).toBe('done')
+    expect(await readdir(out)).toEqual(['样书.pdf'])
   })
 
   it('统一设置在开始时快照，依次排版并保留重名文件，失败不阻塞后续书籍', async () => {
