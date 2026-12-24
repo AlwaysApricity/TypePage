@@ -20,7 +20,7 @@ interface ManifestItem {
   properties: string[]
 }
 
-interface RawTocNode {
+export interface RawTocNode {
   title: string
   targetPath: string | null
   fragment: string | undefined
@@ -606,11 +606,6 @@ function parseEpubInner(bytes: Uint8Array, ctx: ParseContext): ParsedBook {
   for (const item of manifest.values()) {
     if (manifestMimeByPath.has(item.href)) addResource(item.href)
   }
-  const resolveResource = (path: string): string | null => {
-    const resource = resources.get(path) ?? addResource(path)
-    if (!resource) return null
-    return toResourceUrl(ctx.bookId, path)
-  }
 
   // 7. 封面
   let coverPath: string | undefined
@@ -665,10 +660,6 @@ function parseEpubInner(bytes: Uint8Array, ctx: ParseContext): ParsedBook {
   if (chapterSources.length === 0) {
     throw new BookError('EMPTY', '这本书没有可排版的正文内容')
   }
-  const docToChapter = new Map<string, number>()
-  for (const source of chapterSources) {
-    if (!docToChapter.has(source.item.href)) docToChapter.set(source.item.href, source.index)
-  }
 
   // 9. 目录（EPUB 3 nav 优先，其次 EPUB 2 NCX）
   let rawToc: RawTocNode[] = []
@@ -690,6 +681,39 @@ function parseEpubInner(bytes: Uint8Array, ctx: ParseContext): ParsedBook {
     }
   }
 
+  const metadata: BookMetadata = { title }
+  if (author) metadata.author = author
+  if (language) metadata.language = language
+  if (publisher) metadata.publisher = publisher
+  if (description) metadata.description = description
+  if (coverPath) metadata.coverPath = coverPath
+
+  return assembleBook({
+    ctx, format: 'epub', fingerprint: `epub-${hashBytes(bytes)}`,
+    metadata, chapterSources, resources, archive, rawToc, skippedChapters
+  })
+}
+
+interface ReflowableSource {
+  ctx: ParseContext
+  format: 'epub' | 'mobi' | 'azw3'
+  fingerprint: string
+  metadata: BookMetadata
+  chapterSources: { item: { href: string }; raw: string; index: number }[]
+  resources: Map<string, BookResource>
+  archive: Map<string, Uint8Array>
+  rawToc: RawTocNode[]
+  skippedChapters?: number
+}
+
+/** EPUB 与 Kindle 统一在此清理 HTML、限定样式作用域并构建章节和目录锚点。 */
+export function assembleBook(input: ReflowableSource): ParsedBook {
+  const { ctx, format, fingerprint, metadata, resources, archive, chapterSources, rawToc, skippedChapters = 0 } = input
+  const resolveResource = (path: string) => resources.has(path) ? toResourceUrl(ctx.bookId, path) : null
+  const docToChapter = new Map<string, number>()
+  for (const source of chapterSources) {
+    if (!docToChapter.has(source.item.href)) docToChapter.set(source.item.href, source.index)
+  }
   const tocStartTitles = new Map<string, string>()
   if (rawToc.length > 0) collectTocStartTitles(rawToc, tocStartTitles)
 
@@ -911,21 +935,14 @@ function parseEpubInner(bytes: Uint8Array, ctx: ParseContext): ParsedBook {
     warnings.push({ code: 'TOC_GENERATED', message: '原书没有目录，已按标题生成' })
   }
 
-  const metadata: BookMetadata = { title }
-  if (author) metadata.author = author
-  if (language) metadata.language = language
-  if (publisher) metadata.publisher = publisher
-  if (description) metadata.description = description
-  if (coverPath) metadata.coverPath = coverPath
-
   const summary: ParsedBook['summary'] = {
-    format: 'epub',
+    format,
     metadata,
     toc,
     chapters: chapterSummaries,
     totalWords,
     totalChars,
-    fingerprint: `epub-${hashBytes(bytes)}`,
+    fingerprint,
     warnings
   }
 

@@ -3,7 +3,8 @@
  * 主进程、preload 与渲染进程共用，所有跨进程载荷都以这里的类型为准。
  */
 
-export type BookFormat = 'epub' | 'txt'
+import type { BookFormat } from './formats'
+export type { BookFormat }
 
 export type TxtEncoding = 'auto' | 'utf-8' | 'gb18030' | 'utf-16le' | 'utf-16be'
 
