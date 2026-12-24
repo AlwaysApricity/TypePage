@@ -1,6 +1,7 @@
 import { create } from 'zustand'
 import { t } from '@shared/i18n'
-import { LONG_BOOK_WORDS, TYPESET_DEBOUNCE_MS } from '@shared/constants'
+import { LIMITS, LONG_BOOK_WORDS, TYPESET_DEBOUNCE_MS } from '@shared/constants'
+import { formatFromFileName } from '@shared/formats'
 import type { PersistedState } from '@shared/ipc'
 import { BUILTIN_PRESETS, DEFAULT_SETTINGS, PRESET_EXPLICIT_PATHS, makeSettingsState } from '@shared/settings/defaults'
 import { createHistory, pushChange, redo, sealHistory, undo, type HistoryState } from '@shared/settings/history'
@@ -530,11 +531,12 @@ export const useAppStore = create<AppState>()((set, get) => {
     },
 
     async openDropped(files) {
-      const file = files.find((candidate) => /\.(epub|txt)$/i.test(candidate.name)) ?? files[0]
+      const file = files.find((candidate) => formatFromFileName(candidate.name)) ?? files[0]
       if (!file) return
       await runOpen(async () => {
         const filePath = window.typepage.getDroppedPath(file)
         if (filePath) return window.typepage.openPath(filePath)
+        if (file.size > LIMITS.maxFileBytes) throw new Error('文件超过 256 MB，超出首版上限')
         const bytes = new Uint8Array(await file.arrayBuffer())
         return window.typepage.openDropped(file.name, bytes)
       })

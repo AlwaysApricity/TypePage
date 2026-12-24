@@ -2,17 +2,18 @@
  * 书籍解析进程（Electron utilityProcess）。
  * 解析可能耗时较久，放到独立进程里做，主进程与界面不会被阻塞，也便于真正取消。
  */
-import type { TxtOptions } from '@shared/types'
+import type { BookFormat, TxtOptions } from '@shared/types'
 import { BookError, isBookError } from './books/errors'
 import type { ParseContext, ParsedBook } from './books/parsed'
 import { parseEpub } from './books/epub'
+import { parseKindle } from './books/kindle'
 import { parseTxt } from './books/txt'
 
 interface ParseRequest {
   id: number
   bookId: string
   fileName: string
-  format: 'epub' | 'txt'
+  format: BookFormat
   bytes: Uint8Array
   txtOptions?: TxtOptions
 }
@@ -36,12 +37,23 @@ function toMessage(id: number, parsed: ParsedBook): unknown {
   }
 }
 
-port.on('message', (event) => {
+port.on('message', async (event) => {
   const request = event.data as ParseRequest
   const ctx: ParseContext = { bookId: request.bookId, fileName: request.fileName }
   try {
-    const parsed =
-      request.format === 'epub' ? parseEpub(request.bytes, ctx) : parseTxt(request.bytes, ctx, request.txtOptions ?? DEFAULT_TXT_OPTIONS)
+    let parsed: ParsedBook
+    switch (request.format) {
+      case 'epub':
+        parsed = parseEpub(request.bytes, ctx)
+        break
+      case 'txt':
+        parsed = parseTxt(request.bytes, ctx, request.txtOptions ?? DEFAULT_TXT_OPTIONS)
+        break
+      case 'mobi':
+      case 'azw3':
+        parsed = await parseKindle(request.bytes, ctx, request.format)
+        break
+    }
     port.postMessage(toMessage(request.id, parsed))
   } catch (error) {
     if (isBookError(error)) {

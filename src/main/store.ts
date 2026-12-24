@@ -3,6 +3,7 @@ import { existsSync, mkdirSync, readFileSync, renameSync } from 'node:fs'
 import { writeFile } from 'node:fs/promises'
 import path from 'node:path'
 import type { PersistedState } from '@shared/ipc'
+import { isBookFormat } from '@shared/formats'
 import { BUILTIN_PRESETS, DEFAULT_SETTINGS, makeSettingsState } from '@shared/settings/defaults'
 import { normalizeSettings } from '@shared/settings/validate'
 import type { Preset, RecentFile } from '@shared/types'
@@ -46,7 +47,7 @@ function sanitizePreset(raw: unknown): Preset | null {
 
 function sanitizeRecent(raw: unknown): RecentFile | null {
   if (!isRecord(raw) || typeof raw.path !== 'string' || typeof raw.title !== 'string') return null
-  if (raw.format !== 'epub' && raw.format !== 'txt') return null
+  if (!isBookFormat(raw.format)) return null
   return {
     path: raw.path,
     title: raw.title.slice(0, 200),

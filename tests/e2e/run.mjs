@@ -212,7 +212,9 @@ try {
   if (!skip('启动页')) {
     begin('启动页')
     await page.getByRole('heading', { name: 'TypePage' }).waitFor({ timeout: 30000 })
-    check('显示字标、打开按钮与拖放提示', (await page.getByText('拖入 EPUB 或 TXT，开始排版').isVisible()) && (await page.getByRole('button', { name: '打开电子书' }).isVisible()))
+    check('显示字标、打开按钮与拖放提示', (await page.getByText('拖入电子书，开始排版').isVisible()) && (await page.getByRole('button', { name: '打开电子书' }).isVisible()))
+    const formats = await page.getByTestId('supported-formats').locator('li:visible').allTextContents()
+    check('显示四种支持的电子书格式', formats.join(' ') === 'EPUB MOBI AZW3 TXT', formats.join(' / '))
     check('首次使用提供「打开示例书」', await page.getByRole('button', { name: '打开示例书' }).isVisible())
     await page.screenshot({ path: path.join(artifacts, '01-start.png') })
   }

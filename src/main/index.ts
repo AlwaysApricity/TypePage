@@ -3,6 +3,7 @@ import { randomUUID } from 'node:crypto'
 import { rename, rm, writeFile } from 'node:fs/promises'
 import path from 'node:path'
 import { app, BrowserWindow, dialog, ipcMain, Menu, session, shell } from 'electron'
+import { BOOK_FORMATS } from '@shared/formats'
 import { setLocale, t } from '@shared/i18n'
 import { z } from 'zod'
 import { CHANNELS, type OpenDialogResult, type PersistedState } from '@shared/ipc'
@@ -231,9 +232,11 @@ function registerIpc(): void {
       title: t('打开电子书'),
       buttonLabel: t('打开'),
       filters: [
-        { name: t('电子书'), extensions: ['epub', 'txt'] },
-        { name: t('EPUB 电子书'), extensions: ['epub'] },
-        { name: t('TXT 文本'), extensions: ['txt'] }
+        { name: t('电子书'), extensions: [...BOOK_FORMATS] },
+        ...BOOK_FORMATS.map(format => ({
+          name: format === 'txt' ? t('TXT 文本') : t('{0} 电子书', format.toUpperCase()),
+          extensions: [format]
+        }))
       ],
       properties: ['openFile']
     }

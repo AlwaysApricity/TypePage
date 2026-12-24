@@ -1,6 +1,7 @@
 import * as React from 'react'
-import { ArrowUpRight, BookOpen, FileText, FolderOpen, ShieldCheck, X } from 'lucide-react'
+import { BookOpen, FileDown, FileText, FolderOpen, ShieldCheck, X } from 'lucide-react'
 import appIcon from '../../../../resources/icon.svg'
+import { BOOK_FORMATS } from '@shared/formats'
 import { t } from '@shared/i18n'
 import { designedCover } from '@shared/typeset/cover'
 import { useAppStore } from '../store/app'
@@ -46,8 +47,17 @@ export function StartPage(): React.JSX.Element {
               <Button variant="primary" size="md" onClick={() => void openDialog()}><FolderOpen size={17} />{t('打开电子书')}</Button>
               <Button size="md" onClick={() => void openSample()}><BookOpen size={17} />{t('打开示例书')}</Button>
             </div>
-            <div className="mt-6 flex items-center gap-2 border-t border-line pt-5 text-sm text-ink-2">
-              <ArrowUpRight size={16} className="text-brand" />{t('拖入 EPUB 或 TXT，开始排版')}
+            <div className="mt-6 border-t border-line pt-4 text-sm text-ink-2">
+              <p className="flex items-center gap-2">
+                <FileDown size={16} className="shrink-0 text-brand" />{t('拖入电子书，开始排版')}
+              </p>
+              <ul data-testid="supported-formats" aria-label={t('支持的格式')} className="mt-2.5 flex flex-wrap gap-1.5 pl-6">
+                {BOOK_FORMATS.map(format => (
+                  <li key={format} className="rounded border border-line bg-canvas px-2 py-0.5 text-[11px] font-semibold tracking-wide">
+                    {format.toUpperCase()}
+                  </li>
+                ))}
+              </ul>
             </div>
           </div>
         </main>

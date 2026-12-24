@@ -41,7 +41,7 @@ class ErrorBoundary extends React.Component<{ children: React.ReactNode }, { mes
   }
 }
 
-/** 整个窗口的拖放接收区：拖入 EPUB 或 TXT 即打开，失败时保留当前书籍 */
+/** 整个窗口的拖放接收区：拖入电子书即打开，失败时保留当前书籍 */
 function Shell({ children }: { children: React.ReactNode }): React.JSX.Element {
   const dropActive = useAppStore((s) => s.dropActive)
   const setDropActive = useAppStore((s) => s.setDropActive)
