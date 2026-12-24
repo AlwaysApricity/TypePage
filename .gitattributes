@@ -1,5 +1,7 @@
 * text=auto eol=lf
 *.epub binary
+*.mobi binary
+*.azw3 binary
 *.png binary
 *.ico binary
 *.icns binary

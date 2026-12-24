@@ -1,10 +1,24 @@
 # 测试文件（fixtures）
 
-本目录的测试文件全部由 `scripts/make-fixtures.mjs` 确定性生成，输出在 `tests/fixtures/generated/`（该目录已在 `.gitignore` 中忽略）。脚本不使用随机数与当前时间：zip 条目顺序、mtime（固定为 2026-01-01 00:00:00 本地时间）、压缩级别与文本内容都是固定的，因此重复运行产物逐字节一致。
+`generated/` 存放由 `scripts/make-fixtures.mjs` 生成的 EPUB 与 TXT，Git 忽略该目录。脚本固定 ZIP 条目顺序、mtime（2026-01-01 00:00:00 本地时间）、压缩级别和文本内容，重复运行产物逐字节一致。
 
 示例书 `resources/sample/typepage-sample.epub` 由 `scripts/build-sample.mjs` 生成，不在本目录，也不登记在 `manifest.json` 中。
 
-## 重新生成
+## Kindle 样书
+
+`kindle/` 中的 5 本书由 Calibre 9.18.0 在本机从原创示例书《纸上小记》转换而来，均未加密。每本书的目录含 4 章和 8 个小节，正文含 4 幅插图。仓库直接保存这些文件，日常测试和应用运行均无需安装 Calibre。
+
+| 文件 | 格式及验证重点 |
+| --- | --- |
+| `sample-old.mobi` | 旧版 MOBI 6，章前封面页和 JPEG 插图 |
+| `sample-cover.mobi` | MOBI 6，EXTH 元数据指定封面与缩略图 |
+| `sample-both.mobi` | 同一文件包含 MOBI 6 与 KF8 两套内容，应避免重复阅读正文 |
+| `sample.azw3` | KF8，章前封面与 SVG 插图位于文档流中 |
+| `sample-raster.azw3` | 从 `sample-cover.mobi` 转为 KF8，JPEG 插图、封面与缩略图分开存放 |
+
+更新样书时在项目根目录运行 `node scripts/make-kindle-fixtures.mjs`。若脚本未找到 Calibre，可将环境变量 `EBOOK_CONVERT` 指向 `ebook-convert` 可执行文件。此命令会替换上述 5 个文件。Calibre 会生成新的标识符、时间戳和资源顺序，请按内容和结构验证，避免依赖固定的图片编号或文件哈希。
+
+## 重新生成 EPUB 与 TXT
 
 在项目根目录执行：
 
