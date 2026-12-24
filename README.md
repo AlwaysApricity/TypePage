@@ -4,7 +4,7 @@ TypePage 在本机打开 EPUB、MOBI、AZW3 和 TXT，支持修改章节正文�
 
 ![TypePage 工作台](docs/screenshots/workbench.png)
 
-[启动页](docs/screenshots/start.png) · [批量转换](docs/screenshots/batch.png) · [源码与预览](docs/screenshots/source.png) · [封面设计](docs/screenshots/cover.png) · [AI 排版示例](docs/screenshots/assistant.png) · [PDF 预览](docs/screenshots/pdf.png) · [导出样本](docs/edited-sample.pdf)
+[启动页](docs/screenshots/start.png) · [批量转换](docs/screenshots/batch.png) · [批量排版预览](docs/screenshots/batch-preview.png) · [源码与预览](docs/screenshots/source.png) · [封面设计](docs/screenshots/cover.png) · [AI 排版示例](docs/screenshots/assistant.png) · [PDF 预览](docs/screenshots/pdf.png) · [导出样本](docs/edited-sample.pdf)
 
 ## 第一次导出
 
@@ -21,12 +21,21 @@ TypePage 在本机打开 EPUB、MOBI、AZW3 和 TXT，支持修改章节正文�
 1. 点击首页的 **批量转换**，或按 `Ctrl+Shift+B`。使用 **添加书籍** 多选文件，或用 **添加文件夹** 递归导入子目录。直接拖入多本书或文件夹也可以。每批最多 5,000 本，重复路径会跳过。
 2. 开始前可以移除单本。若有多种格式，点击清空按钮旁的 **按格式选择**，勾选需要的格式，再按 **只保留所选格式**。例如，EPUB 和说明文本放在同一个书库时，取消勾选 TXT 即可。移除队列项目不会删除磁盘文件。
 3. 新队列沿用单书工作台的版式，默认启用 **统一排版**。在 **文字、页面、样式** 中设置字体、字号、纸张、页边距、页眉页脚和分页，或选用排版模板。调整只影响批量任务。英文排版请设置 **西文** 字体。要使用之前对正文和封面的修改，开启 **应用本机草稿**。默认读取原书，TXT 使用自动编码识别。
-4. 选择 **导出目录**，点击 **开始转换**。程序逐本排版，各生成一个独立的 PDF。遇到同名文件会自动编号，例如 `书名.pdf`、`书名 (2).pdf`。可以从完成行打开 PDF 或定位到文件。
-5. 底部显示已处理数、成功数和失败数，百分比按每本书的处理阶段估算。单本失败不影响后续任务。可点 **只看失败** 检查原因，修复后点 **重试失败项**。取消后，**继续转换** 仅处理未完成的书。**全部重新转换** 会生成新的一组 PDF。
+4. 点击任意一行的 **书名** 或 **预览**，用这本书试排。调整设置后，左侧会自动重新生成 PDF。用书名两侧的箭头切书，或点上方书名按文件名或路径搜索。换书时保留试排设置。
+5. 检查完成后点 **应用到全部**，队列中的所有书都会采用这套版式。若想放弃试排，点 **返回队列**。预览和应用版式都不会向导出目录写入 PDF。
+6. 选择 **导出目录**，点击 **开始转换**。程序逐本排版，各生成一个独立的 PDF。遇到同名文件会自动编号，例如 `书名.pdf`、`书名 (2).pdf`。可以从完成行打开 PDF 或定位到文件。
+7. 底部显示已处理数、成功数和失败数，百分比按每本书的处理阶段估算。单本失败不影响后续任务。可点 **只看失败** 检查原因，修复后点 **重试失败项**。取消后，**继续转换** 仅处理未完成的书。**全部重新转换** 会生成新的一组 PDF。
 
 批量任务运行时会锁定版式与队列。结束后可返回工作台，当前窗口保留队列及导出目录，关闭窗口后不保留。已生成的 PDF 仍在目标目录。
 
-![批量转换结果](docs/screenshots/batch.png)
+### 检查排版效果
+
+![批量排版预览](docs/screenshots/batch-preview.png)
+
+- 预览优先显示正文。开启封面时可点击下方封面图标查看首页，再切回正文。下方可翻页、输入页码、整页查看、适合宽度或用 Ctrl / ⌘ 加滚轮缩放。
+- 试排使用与导出相同的排版引擎和草稿选项。只有最新设置完成预览后才能应用。单本损坏时可以重试或直接切换其他书。
+- 试排过程可独立撤销和重做。应用后在队列中撤销一次即可恢复之前的整套版式。已完成或失败的书也能参加试排。应用时所有书重新进入待转换状态，已经导出的 PDF 保留。
+- 不需要预览时，仍可直接在队列中设置版式并开始转换。
 
 ### 外观与窗口大小
 
@@ -112,6 +121,7 @@ npm run build
 npm run test:e2e -- --no-build
 npm run test:kindle
 npm run test:batch
+npm run test:batch-preview
 node tests/e2e/batch-workspace.mjs
 npm run test:resize
 node tests/e2e/edit.mjs
@@ -124,7 +134,7 @@ node tests/e2e/layout.mjs --immediate-quit
 - `npm run build` 包含类型检查，并生成 `out/`。可用 `npm start` 启动该构建。
 - `npm run test:e2e` 默认重新构建，缺少测试书时自动生成。使用 `--no-build` 时需先准备好最新的 `out/`。可用 `npm run fixtures` 主动重新生成测试书。
 - `npm run test:kindle` 使用[五本原创 Kindle 样书](tests/fixtures/README.md)逐本验证编辑、排版、PDF 实际字号、目录跳转和重启后恢复草稿。可加 `-- --exe=release/win-unpacked/TypePage.exe` 运行 Windows 打包版。开发时如需重新生成样书，可安装 Calibre 后运行 `npm run fixtures:kindle`。
-- `npm run test:batch` 检查多格式队列、实际 PDF 的文字与尺寸、重名保护、取消和重试。`node tests/e2e/batch-workspace.mjs "path/to/books"` 额外检查文件夹扫描和工作台隔离。`npm run test:resize` 检查连续拉伸和多语言界面。
+- `npm run test:batch` 检查多格式队列、实际 PDF 的文字与尺寸、重名保护、取消和重试。`npm run test:batch-preview` 验证试排、跨书切换、应用与撤销，以及预览页数和导出文件的一致性。`node tests/e2e/batch-workspace.mjs "path/to/books"` 额外检查文件夹扫描和工作台隔离。`npm run test:resize` 检查连续拉伸和多语言界面。
 - 可选的 `node tests/e2e/batch-library.mjs "path/to/books"` 会把该目录内所有 EPUB 实际导出到临时目录，检查每份 PDF 的页数和首页纸张，最后删除测试输出。请为临时文件预留空间。
 - Windows 11 上运行 `node tests/e2e/appearance.mjs --native` 可额外读取本应用窗口的 DWM 深色属性，校验原生标题栏、系统模式和重启恢复。
 - 编辑和外观测试分别检查正文、封面与导出流程，以及主题和多语言。端到端测试需要图形桌面环境，生成的报告、截图或 PDF 位于 `tests/e2e/artifacts/`，可能包含测试书的内容。
