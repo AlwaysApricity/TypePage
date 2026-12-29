@@ -4,7 +4,7 @@ TypePage 在本机打开 EPUB、MOBI、AZW3 和 TXT，支持修改章节正文�
 
 ![TypePage 工作台](docs/screenshots/workbench.png)
 
-[启动页](docs/screenshots/start.png) · [批量转换](docs/screenshots/batch.png) · [批量排版预览](docs/screenshots/batch-preview.png) · [源码与预览](docs/screenshots/source.png) · [封面设计](docs/screenshots/cover.png) · [AI 排版示例](docs/screenshots/assistant.png) · [PDF 预览](docs/screenshots/pdf.png) · [导出样本](docs/edited-sample.pdf)
+[深色首页](docs/screenshots/start.png) · [浅色首页](docs/screenshots/start-light.png) · [批量转换](docs/screenshots/batch.png) · [批量排版预览](docs/screenshots/batch-preview.png) · [源码与预览](docs/screenshots/source.png) · [封面设计](docs/screenshots/cover.png) · [AI 排版示例](docs/screenshots/assistant.png) · [PDF 预览](docs/screenshots/pdf.png) · [导出样本](docs/edited-sample.pdf)
 
 ## 第一次导出
 

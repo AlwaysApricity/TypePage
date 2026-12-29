@@ -16,9 +16,21 @@ let app
 let checks = 0
 try {
   await mkdir(out, { recursive: true })
+  // 首页同时覆盖长书名、长路径、多种格式和完整的五条最近记录。
+  const profile = path.join(work, 'profile')
+  await mkdir(profile)
+  const sample = path.join(root, 'resources/sample/typepage-sample.epub')
+  const recent = [
+    { path: sample, title: '纸上小记', format: 'epub' },
+    ...['mobi', 'azw3', 'txt', 'epub'].map(format => ({
+      path: path.join(work, '长目录'.repeat(40), 'book.' + format),
+      title: format + ' / ' + '长书名'.repeat(40), format, exists: format !== 'txt'
+    }))
+  ]
+  await writeFile(path.join(profile, 'typepage-store.json'), JSON.stringify({ recent }))
   app = await electron.launch({
     cwd: root, executablePath: exe ? path.resolve(exe) : undefined,
-    args: [...(exe ? [] : [root]), '--user-data-dir=' + path.join(work, 'profile')]
+    args: [...(exe ? [] : [root]), '--user-data-dir=' + profile]
   })
   const page = await app.firstWindow()
   page.setDefaultTimeout(10000)
@@ -51,7 +63,7 @@ try {
         const root = document.querySelector('[role="dialog"]') || document
         const controls = Array.from(root.querySelectorAll('button,[role="radio"],[role="tab"]'))
           .filter(el => el.clientWidth && !el.closest('[hidden]'))
-        for (const el of root.querySelectorAll('header,footer,main,aside,[role="tabpanel"],[data-testid="batch-row"],.tp-queue-controls')) {
+        for (const el of root.querySelectorAll('header,footer,main,aside,[role="tabpanel"],[data-testid="batch-row"],.tp-queue-controls,.tp-start-tools,.tp-start-recent li')) {
           if (!el.clientWidth) continue
           const box = el.getBoundingClientRect()
           if (box.left < -1 || box.right > innerWidth + 1 || el.scrollWidth > el.clientWidth + 2) {
@@ -95,6 +107,16 @@ try {
     await check('start-' + lang, compact)
   }
   await locale('zh-CN')
+  const history = role('region', '最近打开')
+  assert.equal(await history.locator('li').count(), 5)
+  await history.locator('button[title]').first().click()
+  await page.getByTestId('book-title').waitFor()
+  await button('回到首页').click()
+  await button('移除「纸上小记」的记录').click()
+  assert.equal(await history.locator('li').count(), 4)
+  await button('清空记录').click()
+  await history.waitFor({ state: 'hidden' })
+  await check('start-empty', compact)
   await button('打开示例书').click()
   await button('编辑章节').waitFor()
   await check('reader')

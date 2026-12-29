@@ -1,0 +1,65 @@
+.tp-start {
+  --start-gutter: clamp(28px, 3.4vw, 44px);
+  max-width: 886px;
+  padding-block: 24px 54px;
+}
+
+.tp-launcher {
+  box-shadow: 0 12px 42px -18px rgb(0 0 0 / .19), 0 2px 5px rgb(0 0 0 / .035);
+}
+
+.tp-start-hero {
+  padding: 39px var(--start-gutter) 40px;
+  background: radial-gradient(ellipse 29% 72% at 79% 43%, rgb(var(--tp-brand) / .16), transparent);
+}
+
+.tp-landscape {
+  width: 63%;
+  mask-image: linear-gradient(to right, transparent, black 45%);
+}
+
+.tp-wordmark {
+  font: 54px/1.06 Georgia, 'Times New Roman', serif;
+  letter-spacing: -.058em;
+}
+
+.tp-wordmark em {
+  color: rgb(var(--tp-brand));
+  padding-right: .1em;
+}
+
+.tp-start-actions {
+  margin-top: 30px;
+}
+
+.tp-start-actions .tp-button {
+  height: 40px;
+  padding-inline: 19px;
+  gap: 9px;
+  font-size: 14px;
+  border-radius: 9px;
+}
+
+.tp-start-tools {
+  background-color: rgb(var(--tp-ink) / .018);
+  min-height: 58px;
+  padding-inline: var(--start-gutter);
+}
+
+.tp-start-recent { margin-top: 25px; }
+.tp-start-note { margin-top: 24px; }
+
+@media (max-width: 800px) {
+  .tp-landscape { width: 59%; }
+  .tp-start-tools { gap: 12px; }
+}
+
+@media (max-height: 640px) {
+  .tp-start { padding-block: 12px 24px; }
+  .tp-start-hero { padding-block: 22px 24px; }
+  .tp-landscape { width: 52%; }
+  .tp-wordmark { font-size: 44px; }
+  .tp-start-actions { margin-top: 20px; }
+  .tp-start-tools { min-height: 48px; }
+  .tp-start-recent, .tp-start-note { margin-top: 16px; }
+}
