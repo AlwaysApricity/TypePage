@@ -9,6 +9,8 @@ files:
   - out/**/*
   - package.json
 extraResources:
+  - from: LICENSE
+    to: TypePage-LICENSE.txt
   - from: build/icon.png
     to: icon.png
   - from: resources/sample/typepage-sample.epub

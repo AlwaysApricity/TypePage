@@ -49,5 +49,6 @@ export const editor = {
   '（开发版）': ['（開發版）', ' (development)', '（開発版）'],
   '系统': ['系統', 'System', 'システム'],
   '内核': ['核心', 'Engine', 'エンジン'],
+  '许可证': ['授權條款', 'License', 'ライセンス'],
   '书籍处理完全在本机完成，无需联网。原书文件保持不变。': ['所有書籍都在本機處理，無需連網。原書檔案保持不變。', 'All processing happens offline on this device. Your original files stay unchanged.', 'すべての処理はこの端末内で行われます。インターネット接続は不要で、元のファイルは変更されません。']
 } as const

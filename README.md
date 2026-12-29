@@ -151,3 +151,7 @@ node tests/e2e/layout.mjs --immediate-quit
 产物写入 `release/`。完成本机打包后，运行 `npm run test:packaged` 检查解包版应用与示例书。也可用 `npm run test:packaged -- "path/to/books"` 递归验证目录下 EPUB、MOBI 和 AZW3 的解析，对其中第一本额外检查 PDF 导出。
 
 打包配置见 [electron-builder.yml](electron-builder.yml)。实际平台验证、签名和公证状态请查阅[验收记录](docs/ACCEPTANCE.md)。
+
+## 开源许可
+
+TypePage 采用 [GNU 通用公共许可证第 3 版](LICENSE)（仅第 3 版，`GPL-3.0-only`）。完整源代码见 [AlwaysApricity/TypePage](https://github.com/AlwaysApricity/TypePage)。第三方依赖遵循各自的许可证。

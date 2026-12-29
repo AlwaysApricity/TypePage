@@ -21,6 +21,8 @@ export function AboutDialog(): React.JSX.Element {
           <dd className="text-ink">{info ? `${PLATFORM_NAMES[info.platform] ?? info.platform} ${info.arch}` : '—'}</dd>
           <dt className="text-ink-2">{t('内核')}</dt>
           <dd className="text-ink">{info ? `Electron ${info.electron} · Chromium ${info.chrome}` : '—'}</dd>
+          <dt className="text-ink-2">{t('许可证')}</dt>
+          <dd className="text-ink">GPL-3.0-only</dd>
         </dl>
         <p className="mt-4 text-xs leading-5 text-ink-2">{t('本地编辑与导出，原书保持不变。仅 AI 助手需要联网。')}</p>
       </DialogContent>
