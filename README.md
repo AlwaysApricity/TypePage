@@ -39,7 +39,7 @@ TypePage 在本机打开 EPUB、MOBI、AZW3 和 TXT，支持修改章节正文�
 
 ### 外观与窗口大小
 
-从右上角调色板选择浅色、深色或跟随系统。Windows 的标题栏、最小化和关闭按钮以及按 Alt 显示的菜单栏会同步切换，重启后保留选择。主题色只改变应用界面。见 [Windows 深色标题栏](docs/screenshots/windows-dark.png)。
+从右上角调色板选择浅色、深色或跟随系统，重启后保留选择。主题色只改变应用界面。Windows 的窗口按钮与应用顶栏共用一行，在顶栏空白处可拖动窗口，单按左 `Alt` 可打开应用菜单。查看 [Windows 浅色顶栏](docs/screenshots/windows-light.png) 和 [深色顶栏](docs/screenshots/windows-dark.png)。
 
 窗口最小尺寸为 760 × 560。缩窄窗口后，工具栏将部分文字收为图标，悬停可查看提示。单书目录和版式设置可从工具栏或侧栏展开。批量页在可用宽度小于 900 像素时，点击顶栏的 **版式设置** 展开侧栏，按 Esc 收起。拉伸窗口后预览会尽量保持当前阅读位置。见 [窄窗口截图](docs/screenshots/batch-narrow.png) 和 [深色批量工作区](docs/screenshots/batch-dark.png)。
 
@@ -136,7 +136,7 @@ node tests/e2e/layout.mjs --immediate-quit
 - `npm run test:kindle` 使用[五本原创 Kindle 样书](tests/fixtures/README.md)逐本验证编辑、排版、PDF 实际字号、目录跳转和重启后恢复草稿。可加 `-- --exe=release/win-unpacked/TypePage.exe` 运行 Windows 打包版。开发时如需重新生成样书，可安装 Calibre 后运行 `npm run fixtures:kindle`。
 - `npm run test:batch` 检查多格式队列、实际 PDF 的文字与尺寸、重名保护、取消和重试。`npm run test:batch-preview` 验证试排、跨书切换、应用与撤销，以及预览页数和导出文件的一致性。`node tests/e2e/batch-workspace.mjs "path/to/books"` 额外检查文件夹扫描和工作台隔离。`npm run test:resize` 检查连续拉伸和多语言界面。
 - 可选的 `node tests/e2e/batch-library.mjs "path/to/books"` 会把该目录内所有 EPUB 实际导出到临时目录，检查每份 PDF 的页数和首页纸张，最后删除测试输出。请为临时文件预留空间。
-- Windows 11 上运行 `node tests/e2e/appearance.mjs --native` 可额外读取本应用窗口的 DWM 深色属性，校验原生标题栏、系统模式和重启恢复。
+- Windows 11 上运行 `node tests/e2e/appearance.mjs --native` 可检查首页顶栏配色、拖动区域、窗口按钮位置、左 Alt 菜单及系统深色属性和重启恢复。
 - 编辑和外观测试分别检查正文、封面与导出流程，以及主题和多语言。端到端测试需要图形桌面环境，生成的报告、截图或 PDF 位于 `tests/e2e/artifacts/`，可能包含测试书的内容。
 - `node tests/e2e/assistant.mjs` 使用临时密钥和模拟响应，全程不调用真实服务。加上 `--exe=release/win-unpacked/TypePage.exe` 可验证 Windows 打包版。
 - 使用 `node tests/e2e/real.mjs "path/to/book.epub"` 验证英文 EPUB、MOBI 或 AZW3 的字体、字号和分页。将示例路径替换为本地文件，可传入多个文件。该脚本使用 Georgia 和 Arial 字体。

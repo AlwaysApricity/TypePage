@@ -52,6 +52,49 @@ const screenshot = (name) => page.screenshot({ path: path.join(artifacts, name +
 const appearance = page.getByTestId('appearance')
 const langSelect = role('combobox', 'Language')
 
+// 在设置模拟视口前检查真实窗口，避免模拟宽度与 Windows 控件坐标系不同。
+async function checkWindowsHome() {
+  if (process.platform !== 'win32') return
+  await appearance.waitFor()
+  await page.waitForFunction(() => navigator.windowControlsOverlay?.visible)
+  for (const [label, color] of [['浅色', 'rgb(237, 240, 239)'], ['深色', 'rgb(15, 15, 17)']]) {
+    await appearance.click()
+    await role('button', label).click()
+    await page.keyboard.press('Escape')
+    const frame = await page.locator('.tp-titlebar').evaluate(bar => {
+      const area = navigator.windowControlsOverlay.getTitlebarAreaRect()
+      const button = bar.querySelector('button')
+      return {
+        title: bar.innerText.trim(),
+        background: getComputedStyle(bar.parentElement).backgroundColor,
+        transparent: getComputedStyle(bar).backgroundColor === 'rgba(0, 0, 0, 0)',
+        drag: getComputedStyle(bar).getPropertyValue('-webkit-app-region'),
+        clickable: getComputedStyle(button).getPropertyValue('-webkit-app-region') === 'no-drag',
+        aligned: area.height > 0 && bar.getBoundingClientRect().top === area.top &&
+          button.getBoundingClientRect().right < area.right && area.right < innerWidth
+      }
+    })
+    assert.deepEqual(frame, {
+      title: 'TypePage', background: color, transparent: true, drag: 'drag', clickable: true, aligned: true
+    })
+  }
+  const menuOpened = await app.evaluate(async ({ BrowserWindow, Menu }) => {
+    const win = BrowserWindow.getAllWindows().find(w => w.isVisible())
+    const menu = Menu.getApplicationMenu()
+    const shown = new Promise(resolve => {
+      const timeout = setTimeout(() => resolve(false), 2000)
+      menu.once('menu-will-show', () => { clearTimeout(timeout); resolve(true) })
+    })
+    win.webContents.sendInputEvent({ type: 'keyDown', keyCode: 'Alt', modifiers: ['alt'] })
+    win.webContents.sendInputEvent({ type: 'keyUp', keyCode: 'Alt' })
+    const opened = await shown
+    menu.closePopup(win)
+    return opened
+  })
+  assert.ok(menuOpened, 'Windows 左 Alt 未打开应用菜单')
+  console.log('PASS Windows 顶栏融合、窗口按钮避让与 Alt 菜单')
+}
+
 // 可选的 Windows 11 实测。直接读取本测试窗口的原生标题栏深色属性。
 async function checkNativeFrame(instance, mode) {
   if (process.platform !== 'win32' || !process.argv.includes('--native')) return
@@ -176,6 +219,7 @@ async function checkPanels(width, labels) {
 }
 
 try {
+  await checkWindowsHome()
   await page.setViewportSize({ width: 1360, height: 800 })
   await role('button', '打开示例书').click()
   await page.getByTestId('book-title').waitFor()

@@ -28,16 +28,25 @@ function Books(): React.JSX.Element {
 }
 
 export function StartPage(): React.JSX.Element {
-  const recent = useAppStore((s) => s.recent)
-  const { openDialog, openSample, openPath, removeRecent, clearRecent, toast } = useAppStore.getState()
   return (
-    <div className="tp-canvas flex h-full flex-col overflow-y-auto bg-canvas">
-      <div className="flex items-center justify-between gap-2 px-6 py-4">
+    <div className="tp-canvas flex h-full flex-col bg-canvas">
+      <div className="tp-titlebar flex shrink-0 items-center justify-between gap-2 px-6 py-4">
         <div className="flex items-center gap-2 text-base font-semibold tracking-tight">
           <img src={appIcon} width={28} height={28} alt="" />TypePage
         </div>
         <Appearance />
       </div>
+      <StartContent />
+    </div>
+  )
+}
+
+/** 仅书架区域滚动，窗口拖动区和外观按钮始终留在顶端。 */
+function StartContent(): React.JSX.Element {
+  const recent = useAppStore((s) => s.recent)
+  const { openDialog, openSample, openPath, removeRecent, clearRecent, toast } = useAppStore.getState()
+  return (
+    <div className="flex min-h-0 flex-1 flex-col overflow-y-auto">
       <div className="m-auto w-full max-w-[860px] shrink-0 px-6 pb-14 [@media(max-height:580px)]:pb-6">
         <main className="grid grid-cols-[43%_57%] overflow-hidden rounded-2xl border border-line bg-toolbar shadow-paper">
           <Books />

@@ -74,7 +74,7 @@ export function DialogContent({
     <DialogPrimitive.Portal>
       <DialogPrimitive.Overlay className="fixed inset-0 z-40 bg-ink/25" />
       <DialogPrimitive.Content
-        className={cn('fixed left-1/2 top-1/2 z-50 max-h-[calc(100vh-24px)] w-[380px] overflow-y-auto -translate-x-1/2 -translate-y-1/2 rounded-lg border border-line bg-paper p-5 shadow-pop focus:outline-none', className)}
+        className={cn('tp-modal fixed left-1/2 top-1/2 z-50 max-h-[calc(100vh-24px)] w-[380px] overflow-y-auto -translate-x-1/2 -translate-y-1/2 rounded-lg border border-line bg-paper p-5 shadow-pop focus:outline-none', className)}
       >
         <div className="mb-3 flex items-start justify-between gap-3">
           <DialogPrimitive.Title className="text-base font-semibold text-ink">{title}</DialogPrimitive.Title>

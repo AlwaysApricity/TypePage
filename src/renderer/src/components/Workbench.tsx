@@ -23,6 +23,7 @@ const COMPACT_BREAKPOINT = 1120
 /** 编辑工作台：工具栏、目录、画布、检查器与状态栏 */
 export function Workbench(): React.JSX.Element {
   const book = useAppStore((s) => s.book)
+  const windows = useAppStore((s) => s.appInfo?.platform === 'win32')
   const editBook = useAppStore((s) => s.editBook)
   const chapters = useAppStore((s) => s.chapters)
   const currentChapter = useAppStore((s) => s.currentChapter)
@@ -88,7 +89,7 @@ export function Workbench(): React.JSX.Element {
       <Toolbar
         onEdit={() => setEditor(useAppStore.getState().currentChapter)}
         onDetails={editDetails}
-        compact={width < COMPACT_BREAKPOINT}
+        compact={width < COMPACT_BREAKPOINT + (windows ? 140 : 0)}
         narrow={drawer}
         inspectorOpen={drawerOpen}
         onToggleInspector={() => setDrawerOpen((open) => !open)}

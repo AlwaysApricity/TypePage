@@ -67,7 +67,7 @@ const BatchHeader = React.memo(function BatchHeader({ locked, expanded, toggle }
   const book = useAppStore(s => s.book)
   const caption = [describePaper(page), body.sizePt + ' pt', t(style.strategy === 'keep' ? '保留原书样式' : '统一排版')].join('  ·  ')
   return (
-    <header className="tp-header flex h-[62px] shrink-0 items-center gap-3 border-b border-line bg-toolbar px-4">
+    <header className="tp-titlebar tp-header flex h-[62px] shrink-0 items-center gap-3 border-b border-line bg-toolbar px-4">
       {layout.preview ? (
         <Button onClick={() => layout.finishPreview(false)} variant="ghost" className="shrink-0">
           <ArrowLeft size={16}/>{t('返回队列')}
@@ -77,7 +77,7 @@ const BatchHeader = React.memo(function BatchHeader({ locked, expanded, toggle }
           <ArrowLeft size={18}/>
         </IconButton>
       )}
-      <img src={logo} className="h-8 w-8" alt="TypePage"/>
+      <img src={logo} className="tp-title-icon h-8 w-8" alt="TypePage"/>
       <h1 className="shrink-0 text-[16px] font-semibold">{t(layout.preview ? '排版预览' : '批量转换')}</h1>
       <span className="ml-1 h-4 w-px shrink-0 bg-line"/>
       <span className="min-w-0 flex-1 truncate text-xs text-ink-2" title={caption}>

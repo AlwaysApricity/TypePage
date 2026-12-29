@@ -42,10 +42,10 @@ export function Toolbar({
   const fullTitle = book ? `${title}${book.metadata.author ? ` · ${book.metadata.author}` : ''}` : 'TypePage'
 
   return (
-    <header className="tp-header grid h-[62px] shrink-0 grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-2 border-b border-line bg-toolbar px-3">
+    <header className="tp-titlebar tp-header grid h-[62px] shrink-0 grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-2 border-b border-line bg-toolbar px-3">
       <div className="flex min-w-0 items-center gap-1">
         <IconButton label={t('回到首页')} onClick={() => void useAppStore.getState().closeBook()}><ArrowLeft size={18} /></IconButton>
-        <img src={icon} className="mx-1 hidden h-8 w-8 min-[840px]:block" alt="TypePage" />
+        <img src={icon} className="tp-title-icon mx-1 hidden h-8 w-8 min-[840px]:block" alt="TypePage" />
         <Tip label={fullTitle} side="bottom">
           <div className="mr-2 min-w-0 flex-1">
             <span data-testid="book-title" className="block truncate text-base font-semibold text-ink">
@@ -76,8 +76,8 @@ export function Toolbar({
         value={mode}
         onChange={setMode}
         options={[
-          { value: 'quick', label: <span className="flex items-center justify-center gap-1.5"><BookOpenText size={16}/><span className="hidden min-[960px]:inline">{t('快速预览')}</span></span>, title: t('快速预览') + ' (' + shortcut('1') + ')' },
-          { value: 'pdf', label: <span className="flex items-center justify-center gap-1.5"><FileText size={16}/><span className="hidden min-[960px]:inline">{t('PDF 预览')}</span></span>, title: t('PDF 预览') + ' (' + shortcut('2') + ')' }
+          { value: 'quick', label: <span className="flex items-center justify-center gap-1.5"><BookOpenText size={16}/><span className="tp-mode-label hidden min-[960px]:inline">{t('快速预览')}</span></span>, title: t('快速预览') + ' (' + shortcut('1') + ')' },
+          { value: 'pdf', label: <span className="flex items-center justify-center gap-1.5"><FileText size={16}/><span className="tp-mode-label hidden min-[960px]:inline">{t('PDF 预览')}</span></span>, title: t('PDF 预览') + ' (' + shortcut('2') + ')' }
         ]}
       />
 
@@ -103,7 +103,7 @@ export function Toolbar({
           title={book ? t('导出 PDF') + ' (' + shortcut('E') + ')' : t('请先打开一本书')}
         >
           {exporting ? <Spinner /> : <FileDown className={ICON} />}
-          {exporting ? t('正在导出…') : t('导出 PDF')}
+          <span className="tp-export-label">{exporting ? t('正在导出…') : t('导出 PDF')}</span>
         </Button>
       </div>
     </header>

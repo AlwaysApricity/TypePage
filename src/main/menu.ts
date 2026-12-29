@@ -3,7 +3,7 @@ import { t } from '@shared/i18n'
 import type { MenuAction } from '@shared/types'
 
 /**
- * 应用菜单。Windows 上显示为窗口菜单栏，macOS 上为系统应用菜单。
+ * 应用菜单。Windows 上按左 Alt 弹出，macOS 上为系统应用菜单。
  * 所有自定义项都转成 MenuAction 发给界面，由界面决定是否可用。
  */
 export function buildAppMenu(send: (action: MenuAction) => void, withAccelerators = true): Menu {

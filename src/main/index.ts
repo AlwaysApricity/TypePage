@@ -154,13 +154,26 @@ function windowBackground(): string {
   return nativeTheme.shouldUseDarkColors ? '#0f0f11' : '#edf0ef'
 }
 
+// 让页面直接绘制顶栏和首页点阵。Windows 只绘制窗口按钮，任务栏仍使用书名与应用图标。
+function windowControls(): Electron.TitleBarOverlay {
+  return {
+    color: '#00000000',
+    symbolColor: nativeTheme.shouldUseDarkColors ? '#eeeff1' : '#202623',
+    height: 53
+  }
+}
+
 function createWindow(): BrowserWindow {
   const win = new BrowserWindow({
     icon: app.isPackaged ? path.join(process.resourcesPath, 'icon.png') : path.join(app.getAppPath(), 'build', 'icon.png'),
     width: 1360,
     height: 860,
     minWidth: 760,
-    autoHideMenuBar: process.platform === 'win32',
+    ...(process.platform === 'win32' && {
+      autoHideMenuBar: true,
+      titleBarStyle: 'hidden',
+      titleBarOverlay: windowControls()
+    }),
     minHeight: 560,
     show: false,
     title: 'TypePage',
@@ -175,8 +188,22 @@ function createWindow(): BrowserWindow {
     }
   })
   win.once('ready-to-show', () => win.show())
-  // 输入焦点在编辑器时，保留 Chromium 的文字编辑快捷键。
-  win.webContents.on('before-input-event', (_event, input) => {
+  // Windows 隐藏系统标题后无法显示传统菜单栏。单击左 Alt 仍可打开应用菜单。
+  let altOnly = false
+  win.on('blur', () => { altOnly = false })
+  win.webContents.on('before-input-event', (event, input) => {
+    if (process.platform === 'win32') {
+      if (input.type === 'keyDown') {
+        altOnly = input.code === 'AltLeft' && !input.control && !input.shift && !input.meta
+      } else if (input.type === 'keyUp' && altOnly) {
+        altOnly = false
+        if (input.code === 'AltLeft') {
+          event.preventDefault()
+          Menu.getApplicationMenu()?.popup({ window: win, x: 10, y: windowControls().height })
+        }
+      }
+    }
+    // 输入焦点在编辑器时，保留 Chromium 的文字编辑快捷键。
     if (input.type !== 'keyDown') return
     const focused = win.webContents.focusedFrame
     win.webContents.setIgnoreMenuShortcuts(focused?.name === 'typepage-editor')
@@ -532,7 +559,10 @@ async function bootstrap(): Promise<void> {
   opener = new BookOpener()
   engine = new TypesetEngine(sendProgress)
   batch = new BatchEngine(event => mainWindow?.webContents.send(CHANNELS.batchProgress, event), path.join(app.getPath('userData'), 'drafts'))
-  nativeTheme.on('updated', () => mainWindow?.setBackgroundColor(windowBackground()))
+  nativeTheme.on('updated', () => {
+    mainWindow?.setBackgroundColor(windowBackground())
+    if (process.platform === 'win32') mainWindow?.setTitleBarOverlay(windowControls())
+  })
   installSessionGuards()
   registerProtocolHandlers({ getDocument: id => engine.getDocument(id) ?? batch.getDocument(id) })
   registerIpc()

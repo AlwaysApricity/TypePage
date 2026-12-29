@@ -38,6 +38,16 @@ try {
       await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(() => requestAnimationFrame(() => resolve())))))
       const bad = await page.evaluate(() => {
         const errors = []
+        const area = navigator.windowControlsOverlay?.getTitlebarAreaRect()
+        if (area?.height) {
+          // 模拟视口不会改变原生窗口尺寸，按 Windows 三个系统按钮占用的宽度检查。
+          for (const control of document.querySelectorAll('.tp-titlebar button, .tp-modal button')) {
+            const box = control.getBoundingClientRect()
+            if (box.top < area.height && box.right > innerWidth - 138) {
+              errors.push('overlaps window controls: ' + (control.getAttribute('aria-label') || control.textContent))
+            }
+          }
+        }
         const root = document.querySelector('[role="dialog"]') || document
         const controls = Array.from(root.querySelectorAll('button,[role="radio"],[role="tab"]'))
           .filter(el => el.clientWidth && !el.closest('[hidden]'))

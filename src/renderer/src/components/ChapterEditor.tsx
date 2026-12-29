@@ -425,7 +425,7 @@ export function ChapterEditor({ chapter, initialMode = 'visual', onClose, onSave
         <Dialog.Overlay className="fixed inset-0 z-40 bg-black/30 backdrop-blur-[2px]" onDrop={preventDrop} onDragOver={preventDrop} />
         <Dialog.Content
           data-testid="chapter-editor"
-          className="fixed left-1/2 top-1/2 z-50 flex h-[94vh] w-[96vw] -translate-x-1/2 -translate-y-1/2 flex-col overflow-hidden rounded-xl border border-line bg-paper text-ink shadow-pop focus:outline-none"
+          className="tp-modal fixed left-1/2 top-1/2 z-50 flex h-[94vh] w-[96vw] -translate-x-1/2 -translate-y-1/2 flex-col overflow-hidden rounded-xl border border-line bg-paper text-ink shadow-pop focus:outline-none"
           onOpenAutoFocus={event => event.preventDefault()}
           onEscapeKeyDown={event => { event.preventDefault(); escape() }}
           onKeyDown={event => onKey(event.nativeEvent, false)}

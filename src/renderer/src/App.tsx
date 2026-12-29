@@ -101,6 +101,10 @@ export function App(): React.JSX.Element {
     void window.typepage.setLanguage(locale)
   }, [locale])
   const initialized = useAppStore((s) => s.initialized)
+  const platform = useAppStore((s) => s.appInfo?.platform)
+  React.useLayoutEffect(() => {
+    if (platform) document.documentElement.dataset.platform = platform
+  }, [platform])
   const book = useAppStore((s) => s.book)
   const batch = useBatch(s => s.visible)
 
